@@ -14,14 +14,14 @@ Transform bisa diulang kapan saja. Data yang sudah ada dicocokkan lewat `notion_
 | Task | `tasks`, `task_dependencies` | berikutnya |
 | Time Log | `time_logs` | berikutnya |
 | Milestone, Check List, Internal Findings, PICA, Billing, Activity Progress | tabel masing-masing | berikutnya |
-| Notes, Notes MANTEL, Library, Ideas | `notes`, `note_links`, `library_items`, `ideas` | berikutnya |
-| TEL Assignment (MANTEL) | digabung ke data utama (keputusan 8 Des 2026) | berikutnya |
+| Notes, Catatan Manajemen, Library, Ideas | `notes`, `note_links`, `library_items`, `ideas` | berikutnya |
+| Penugasan Manajemen | `work_items` (rutin) dan `tasks` | berikutnya |
 
 Semua 17 data source sudah ikut diekspor dan dimuat ke staging (`sources.json`), walaupun transform-nya belum ada.
 
 ## Persiapan sekali saja
 
-1. **Integrasi Notion.** Buka notion.so/profile/integrations, buat integrasi internal bernama `Activity Control Export` dengan kemampuan *Read content* saja. Salin tokennya. Lalu di halaman Notion **Activity Control** dan **MANTEL**: menu `...` → *Connections* → tambahkan integrasi itu.
+1. **Integrasi Notion.** Buka notion.so/profile/integrations, buat integrasi internal bernama `Activity Control Export` dengan kemampuan *Read content* saja. Salin tokennya. Lalu di halaman Notion **Activity Control** dan **MANTEL** (wadah data manajemen di Notion): menu `...` → *Connections* → tambahkan integrasi itu.
 2. **Connection string Supabase.** Dashboard project → *Connect* → *Session pooler*. Salin URI-nya dan ganti `[YOUR-PASSWORD]` dengan password database.
 3. **Secret GitHub.** Repo → *Settings* → *Environments* → buat environment `dev` (dan nanti `prod`). Di masing-masing isi secret `NOTION_TOKEN` dan `SUPABASE_DB_URL`.
 
@@ -44,9 +44,9 @@ SUPABASE_DB_URL=... node migrate.mjs transform
 - Baris Person yang bukan staf (ACG, Citilink, Production x2, TFP, Syerli, Mas Dhany) dilewati dulu, tercatat di `stg_notion.page_skip`.
 - "Fauzan" digabung ke "M Fauzan Hernowo".
 - Ejaan nama mengikuti Notion: Hafid Pradhitya Jenie.
-- MANTEL (Notes dan TEL Assignment) digabung ke data utama.
-- Notes MANTEL menjadi catatan manajemen (`visibility = 'management'`, unit TEL): hanya Department Head dan Division Head yang bisa melihat.
-- Assignee di TEL Assignment adalah Department Head, bukan PM.
+- Data manajemen (di Notion bernama MANTEL, singkatan Management TEL) digabung ke data utama dengan nama umum karena fiturnya dipakai semua unit: Catatan Manajemen dan Penugasan Manajemen.
+- Catatan Manajemen (`visibility = 'management'`, `source = 'notion_management'`) hanya bisa dilihat Department Head dan Division Head pada unit terkait. Data hasil migrasi memakai unit TEL.
+- Assignee di Penugasan Manajemen adalah Department Head, bukan PM.
 
 ## Keputusan manual sebelum transform
 

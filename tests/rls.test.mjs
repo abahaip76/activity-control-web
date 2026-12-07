@@ -238,7 +238,7 @@ const xr = await as('x', 'select name from work_items');
 ok(names(xr) === 'Project B,Project D', 'Akses Project A hilang setelah dikeluarkan; akses B (peran PM) dan D (Viewer TEL-1) tetap');
 ok(denied(await as('pmA', `update tasks set work_item_id='${WI.B}' where id='${T.a2}'`)), 'PM A tidak bisa memindah task ke Project B');
 
-console.log('\n# Catatan manajemen (MANTEL)');
+console.log('\n# Catatan Manajemen');
 const mn = await as('dh2', `insert into notes(subject, category, visibility, org_unit_id) values ('Rapat manajemen TEL','Meeting Note','management','${OU.TEL}') returning id`);
 ok(!mn.error, 'Dept Head TEL-2 membuat catatan manajemen unit TEL', JSON.stringify(mn));
 const mnId = mn.rows?.[0]?.id;
