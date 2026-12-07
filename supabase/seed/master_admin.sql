@@ -7,11 +7,11 @@ select 'Arief Suwardiman', 'arief.s@gmf-aeroasia.co.id'
 where not exists (select 1 from personnel where lower(office_email) = 'arief.s@gmf-aeroasia.co.id');
 
 insert into personnel (full_name, office_email)
-select 'Hafid Praditya Jenie', 'hafid@gmf-aeroasia.co.id'
+select 'Hafid Pradhitya Jenie', 'hafid@gmf-aeroasia.co.id'
 where not exists (select 1 from personnel where lower(office_email) = 'hafid@gmf-aeroasia.co.id');
 
 insert into access_assignments (personnel_id, role)
 select p.id, 'master_admin'
 from personnel p
-where p.full_name in ('Arief Suwardiman', 'Hafid Praditya Jenie')
+where p.full_name in ('Arief Suwardiman', 'Hafid Pradhitya Jenie')
   and not exists (select 1 from access_assignments a where a.personnel_id = p.id and a.role = 'master_admin');

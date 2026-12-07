@@ -21,6 +21,7 @@ supabase/
     20261207143123_rls_policies.sql           policy per tabel
     20261207221119_keputusan_akses.sql        keputusan Abah 8 Des 2026: billing, batas 1 bulan, semua Head, tautan akun
     20261207222309_staging_notion.sql         staging migrasi Notion, transform personel dan unit, laporan validasi
+    20261207223410_notion_keputusan_personel.sql  personel dilewati/digabung, ejaan Hafid, pembuat halaman
   seed/
     master_admin.sql                          Master Admin pertama
 migration/                                    ekspor Notion, muat staging, transform (lihat migration/README.md)

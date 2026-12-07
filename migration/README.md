@@ -8,14 +8,14 @@ Transform bisa diulang kapan saja. Data yang sudah ada dicocokkan lewat `notion_
 
 | Data Notion | Tabel aplikasi | Status |
 | --- | --- | --- |
-| Person | `personnel`, `org_units`, `unit_assignments`, `notion_person_map` | siap |
+| Person | `personnel`, `org_units`, `unit_assignments`, `notion_person_map` | siap, rehearsal di ac-dev 8 Des 2026: 80 personel, 25 unit, semua cocok |
 | Customers, Category | `customers`, `categories` | berikutnya |
 | Project | `work_items`, `work_item_members` | berikutnya |
 | Task | `tasks`, `task_dependencies` | berikutnya |
 | Time Log | `time_logs` | berikutnya |
 | Milestone, Check List, Internal Findings, PICA, Billing, Activity Progress | tabel masing-masing | berikutnya |
 | Notes, Notes MANTEL, Library, Ideas | `notes`, `note_links`, `library_items`, `ideas` | berikutnya |
-| TEL Assignment (MANTEL) | belum ada padanan | perlu keputusan |
+| TEL Assignment (MANTEL) | digabung ke data utama (keputusan 8 Des 2026) | berikutnya |
 
 Semua 17 data source sudah ikut diekspor dan dimuat ke staging (`sources.json`), walaupun transform-nya belum ada.
 
@@ -39,11 +39,20 @@ SUPABASE_DB_URL=... node migrate.mjs load export
 SUPABASE_DB_URL=... node migrate.mjs transform
 ```
 
+## Keputusan yang sudah diambil (8 Desember 2026)
+
+- Baris Person yang bukan staf (ACG, Citilink, Production x2, TFP, Syerli, Mas Dhany) dilewati dulu, tercatat di `stg_notion.page_skip`.
+- "Fauzan" digabung ke "M Fauzan Hernowo".
+- Ejaan nama mengikuti Notion: Hafid Pradhitya Jenie.
+- MANTEL (Notes dan TEL Assignment) digabung ke data utama. Aksesnya diatur lewat aturan unit dan project yang sama.
+
 ## Keputusan manual sebelum transform
 
 Isi lewat SQL editor Supabase:
 
-- **Personel ganda atau bukan orang.** Gabungkan halaman ganda:
+- **Halaman yang tidak ikut dimigrasikan:**
+  `insert into stg_notion.page_skip values ('person', '<id halaman>', 'alasan');`
+- **Personel ganda.** Gabungkan halaman ganda:
   `insert into stg_notion.person_merge values ('<id halaman yang dibuang>', '<id halaman yang dipakai>', 'alasan');`
 - **Personel yang sudah terdaftar lebih dulu** (misalnya Master Admin) ditautkan lewat email kantor di `stg_notion.person_links`. Arief dan Hafid sudah terisi.
 - **Koreksi unit** kalau aturan kode otomatis salah:

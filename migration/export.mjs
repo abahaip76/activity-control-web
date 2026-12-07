@@ -72,6 +72,7 @@ export async function exportSource(client, dataSourceId, onPage) {
         created_time: page.created_time,
         last_edited_time: page.last_edited_time,
         archived: Boolean(page.archived || page.in_trash),
+        created_by: page.created_by?.id ?? null,
         url: page.url,
         properties: page.properties,
       });

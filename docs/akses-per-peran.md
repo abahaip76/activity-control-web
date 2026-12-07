@@ -59,7 +59,7 @@ Kolom kosong berarti tidak boleh.
 2. Koreksi waktu dan catatan manual paling jauh 1 bulan ke belakang (`private.correction_window()`).
 3. Division dan Group Head juga boleh menyetujui usulan, mengoreksi waktu dan mengelola anggota dalam cakupannya.
 4. Sesama anggota project melihat time log di project itu. PM melihat seluruh time log personel yang menjadi anggota project yang ia pimpin, termasuk di project lain.
-5. Master Admin pertama: Arief Suwardiman (arief.s@gmf-aeroasia.co.id) dan Hafid Praditya Jenie (hafid@gmf-aeroasia.co.id). Lihat `supabase/seed/master_admin.sql`.
+5. Master Admin pertama: Arief Suwardiman (arief.s@gmf-aeroasia.co.id) dan Hafid Pradhitya Jenie (hafid@gmf-aeroasia.co.id). Lihat `supabase/seed/master_admin.sql`.
 
 ## Masih terbuka
 

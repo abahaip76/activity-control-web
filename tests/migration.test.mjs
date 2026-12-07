@@ -85,11 +85,14 @@ const rows = [
   person('n-oza', 'M Fauzan Hernowo', { nick: 'Oza', dept: 'TEL-1', div: 'TEL' }),
   person('n-old', 'Sudah Dihapus', { dept: 'TEL-2', div: 'TEL', archived: true }),
   person('n-dupnopeg', 'Nopeg Kembar', { nopeg: '581334', dept: 'TEL-2', div: 'TEL' }),
+  person('n-acg', 'ACG'),
 ];
 for (const r of rows) {
   await db.query(`insert into stg_notion.pages (source, page_id, created_time, archived, properties) values ('person', $1, $2, $3, $4)`,
     [r.id, r.created_time, r.archived, JSON.stringify(r.properties)]);
 }
+
+await db.exec(`insert into stg_notion.page_skip values ('person','n-acg','bukan staf')`);
 
 console.log('\n# Fungsi baca properti');
 const pr = (await db.query(`select stg_notion.p_text(properties,'Full Name') n, stg_notion.p_people(properties,'Account') a,
@@ -119,12 +122,13 @@ const arief = (await db.query(`select * from personnel where office_email='arief
 ok(arief.length === 1 && arief[0].notion_id === '99baf22d-672c-465a-b759-da7b6ae838a1' && arief[0].nopeg === '532975' && arief[0].nick_name === 'Arief',
   'Master Admin Arief tertaut ke halaman Notion-nya, tidak dibuat ganda', JSON.stringify(arief));
 const hafid = (await db.query(`select * from personnel where office_email='hafid@gmf-aeroasia.co.id'`)).rows;
-ok(hafid.length === 1 && hafid[0].notion_id === '22d37c0a-5c48-8028-8394-d91467509ebd' && hafid[0].full_name === 'Hafid Praditya Jenie',
-  'Hafid tertaut lewat email walau ejaan nama di Notion berbeda; nama aplikasi dipertahankan');
+ok(hafid.length === 1 && hafid[0].notion_id === '22d37c0a-5c48-8028-8394-d91467509ebd' && hafid[0].full_name === 'Hafid Pradhitya Jenie',
+  'Hafid tertaut lewat email kantor dengan ejaan nama mengikuti Notion');
 const adminCount = (await db.query(`select count(*)::int n from access_assignments where role='master_admin'`)).rows[0].n;
 ok(adminCount === 2, 'Penugasan Master Admin tetap utuh');
 ok((await db.query(`select count(*)::int n from personnel`)).rows[0].n === 13, 'Personel: 13 halaman aktif, yang diarsipkan tidak ikut');
 ok((await db.query(`select count(*)::int n from personnel where notion_id='n-old'`)).rows[0].n === 0, 'Halaman yang diarsipkan dilewati');
+ok((await db.query(`select count(*)::int n from personnel where notion_id='n-acg'`)).rows[0].n === 0, 'Halaman yang diputuskan dilewati (ACG) tidak dibuat');
 const kembar = (await db.query(`select nopeg from personnel where notion_id in ('n-yudi','n-dupnopeg') order by notion_id`)).rows;
 ok(kembar.every((r) => r.nopeg === null), 'Nopeg yang dipakai dua orang di Notion tidak dipaksakan (dikosongkan untuk dicek)', JSON.stringify(kembar));
 const ua = (await db.query(`select u.code from unit_assignments a join personnel p on p.id=a.personnel_id join org_units u on u.id=a.org_unit_id where p.notion_id='n-viona'`)).rows;
@@ -158,6 +162,8 @@ ok(st['Personel dengan unit'] === 'OK', 'Penugasan unit cocok');
 ok(st['Akun Notion terpetakan'] === 'OK', 'Akun Notion cocok');
 ok(st['Personel tanpa unit (mungkin bukan orang)'] === 'CEK', 'Baris tanpa unit (Production) dilaporkan untuk dicek');
 ok(st['Personel tanpa email kantor'] === 'INFO', 'Personel tanpa email kantor dilaporkan');
+ok(rep.find((r) => r.pemeriksaan === 'Personel dilewati (keputusan)')?.rincian?.includes('ACG'), 'Daftar personel yang dilewati ikut dilaporkan');
+ok(rep.find((r) => r.pemeriksaan === 'Personel digabung (keputusan)')?.rincian?.includes('Fauzan -> M Fauzan Hernowo'), 'Daftar penggabungan ikut dilaporkan');
 
 console.log(`\n${pass} lulus, ${fail} gagal`);
 process.exit(fail ? 1 : 0);
