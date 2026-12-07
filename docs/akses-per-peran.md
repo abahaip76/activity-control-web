@@ -13,7 +13,9 @@ Ringkasan aturan yang ditegakkan database lewat RLS, trigger penjaga dan dua fun
 | Member | `work_item_members` | Work item yang diikuti |
 | PIC | `tasks.pic_id` | Task itu dan project induknya (baca) |
 
-Penugasan hanya berlaku di antara `valid_from` dan `valid_to` (tanggal Jakarta). Personel yang `is_active = false` kehilangan semua akses. `unit_assignments` tidak memberi hak manager. Satu-satunya pemakaiannya: menentukan Department Head mana yang boleh mengoreksi waktu seseorang.
+Penugasan hanya berlaku di antara `valid_from` dan `valid_to` (tanggal Jakarta). Personel yang `is_active = false` kehilangan semua akses. `unit_assignments` tidak memberi hak manager. Satu-satunya pemakaiannya: menentukan Head mana yang boleh melihat dan mengoreksi waktu seseorang.
+
+Akun login tertaut ke personel lewat email kantor (`personnel.office_email`), ke dua arah: akun yang dibuat setelah personel terdaftar, atau personel yang didaftarkan setelah akunnya ada. Email yang tidak terdaftar tetap bisa punya akun tetapi tidak melihat apa pun.
 
 ## Matriks yang ditegakkan
 
@@ -26,17 +28,18 @@ Penugasan hanya berlaku di antara `valid_from` dan `valid_to` (tanggal Jakarta).
 | Pindah unit penanggung jawab | | | | | asal dan tujuan dalam cakupan | sama | |
 | Buat task langsung | | | | ya | ya | ya | |
 | Ajukan usulan task | | ya | | ya | | | |
-| Setujui / kembalikan / tolak usulan | | | | ya, bukan usulan sendiri | ya | | |
+| Setujui / kembalikan / tolak usulan | | | | ya, bukan usulan sendiri | ya | ya | |
 | Update status/progress task sendiri | | | ya | ya | ya | ya | |
 | Update task orang lain | | | | ya | ya | ya | |
-| Timer dan catatan manual | | | milik sendiri, sebagai PIC | sama | sama | sama | |
-| Koreksi waktu milik sendiri | | ya | ya | ya | ya | ya | |
-| Koreksi waktu orang lain | | | | | personel di unitnya | | |
-| Kelola anggota | | | | peran Member | semua peran | | |
+| Timer dan catatan manual (maks. 1 bulan lalu) | | | milik sendiri, sebagai PIC | sama | sama | sama | |
+| Koreksi waktu milik sendiri (maks. 1 bulan lalu) | | ya | ya | ya | ya | ya | |
+| Koreksi waktu orang lain (maks. 1 bulan lalu) | | | | | personel di unitnya | personel di unitnya | |
+| Lihat time log | project dalam cakupan | sesama anggota project | sama | semua time log anggotanya, lintas project | personel di unitnya | personel di unitnya | project yang dibaca |
+| Kelola anggota | | | | peran Member | semua peran | semua peran | |
 | Category, Weight, checklist template | | | | | ya | ya | |
 | Customer, aset | | | | | ya | ya | ya |
 | Struktur unit, personel, penugasan akses | | | | | | | ya |
-| Billing | tertutup untuk semua peran | | | | | | |
+| Billing | | | | | project di unitnya | Division Head saja | |
 | Hapus work item, task, time log | tidak ada | | | | | | |
 
 Kolom kosong berarti tidak boleh.
@@ -50,16 +53,20 @@ Kolom kosong berarti tidak boleh.
 - Master Admin terakhir yang aktif tidak bisa dicabut. Role Head harus memakai unit dengan level yang sama.
 - Proses sistem dengan service role (migrasi data Notion, Edge Function email) tidak dibatasi aturan di atas.
 
-## Keputusan yang masih terbuka
+## Keputusan Abah, 8 Desember 2026
 
-Default-nya tertutup sampai diputuskan:
+1. Billing dibaca dan diubah Department Head dan Division Head pada unit project terkait. Group Head, PM dan Master Admin tidak. Billing harus tertaut ke project.
+2. Koreksi waktu dan catatan manual paling jauh 1 bulan ke belakang (`private.correction_window()`).
+3. Division dan Group Head juga boleh menyetujui usulan, mengoreksi waktu dan mengelola anggota dalam cakupannya.
+4. Sesama anggota project melihat time log di project itu. PM melihat seluruh time log personel yang menjadi anggota project yang ia pimpin, termasuk di project lain.
+5. Master Admin pertama: Arief Suwardiman (arief.s@gmf-aeroasia.co.id) dan Hafid Praditya Jenie. Lihat `supabase/seed/master_admin.sql`.
 
-1. Siapa yang boleh membaca dan mengubah billing.
-2. Batas hari koreksi waktu, dan penguncian setelah laporan atau billing.
-3. Apakah Division/Group Head juga boleh menyetujui usulan, mengoreksi waktu dan mengelola anggota (sekarang hanya Department Head).
-4. Apakah anggota project boleh melihat time log anggota lain di project yang sama (sekarang boleh, seperti di Notion).
-5. Hapus record: belum ada jalurnya untuk peran mana pun.
+## Masih terbuka
+
+- Email kantor Hafid, untuk menautkan akun loginnya.
+- Penguncian time log setelah masuk laporan atau billing.
+- Hapus record: belum ada jalurnya untuk peran mana pun.
 
 ## Uji
 
-`tests/rls.test.mjs` menjalankan semua migrasi di PGlite lalu menguji 101 skenario per peran, termasuk skenario penerimaan di `Matriks-Kewenangan`. Jalankan dengan `cd tests && npm install && npm test`.
+`tests/rls.test.mjs` menjalankan semua migrasi di PGlite lalu menguji 125 skenario per peran, termasuk skenario penerimaan di `Matriks-Kewenangan`. Jalankan dengan `cd tests && npm install && npm test`.

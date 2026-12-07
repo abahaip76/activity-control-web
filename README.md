@@ -18,6 +18,9 @@ supabase/
     20261207142959_rls_helpers.sql            fungsi bantu akses di schema private
     20261207143040_rls_guards_and_actions.sql trigger penjaga, RPC review_task_request dan correct_time_log
     20261207143123_rls_policies.sql           policy per tabel
+    20261207221119_keputusan_akses.sql        keputusan Abah 8 Des 2026: billing, batas 1 bulan, semua Head, tautan akun
+  seed/
+    master_admin.sql                          Master Admin pertama
 docs/
   akses-per-peran.md                          matriks akses yang ditegakkan dan keputusan yang masih terbuka
 tests/
@@ -32,7 +35,7 @@ Nama file migrasi mengikuti versi yang tercatat di `supabase_migrations.schema_m
 - Setiap tabel yang menerima data Notion punya kolom `notion_id` untuk melacak asal record.
 - Penugasan PM (work item) dan PIC (task) masuk ke `notification_outbox`. Pengiriman email ke `personnel.office_email` dikerjakan Edge Function terpisah.
 - Saat migrasi data dari Notion, jalankan `set app.migration = 'on'` agar trigger tidak mengirim notifikasi dan tidak menulis audit.
-- RLS aktif di semua tabel. Tabel `billings` sengaja belum punya policy sampai peran billing diputuskan.
+- RLS aktif di semua tabel. Login hanya memberi akses kalau email akun cocok dengan `personnel.office_email`.
 - Progress work item dihitung di view `v_work_item_progress`: rata-rata berbobot semua task terkait, termasuk parent dan child. Task tanpa bobot tidak ikut pembagi.
 
 Rancangan awal (model akses, alur approval, timer, bobot kategori) ada di repo `activity-control-powerapps`.

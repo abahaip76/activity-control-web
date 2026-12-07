@@ -10,7 +10,7 @@ const ok = (c, label, extra = '') => { if (c) { pass++; console.log('  ok  ', la
 // Tiruan lingkungan Supabase: schema auth, role API, hak tabel bawaan
 await db.exec(`
 create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
-create schema auth; create table auth.users(id uuid primary key);
+create schema auth; create table auth.users(id uuid primary key, email text);
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 create function auth.role() returns text language sql stable as $$ select nullif(current_setting('request.jwt.claim.role', true), '') $$;
 grant usage on schema auth to anon, authenticated, service_role;
@@ -173,10 +173,16 @@ ok(!!(await as('pmA', `select correct_time_log('${manId}', now()-interval '7 hou
 ok(!!(await as('dh1', `select correct_time_log('${manId}', now()-interval '7 hours', now()-interval '6 hours 30 minutes', 'Dept lain')`)).error, 'Dept Head TEL-1 tidak bisa mengoreksi personel TEL-2');
 ok(!!(await as('admin', `select correct_time_log('${manId}', now()-interval '7 hours', now()-interval '6 hours 30 minutes', 'Admin')`)).error, 'Master Admin tidak bisa mengoreksi waktu orang lain');
 ok(!(await as('dh2', `select correct_time_log('${manId}', now()-interval '7 hours', now()-interval '6 hours 30 minutes', 'Dikoreksi Dept Head')`)).error, 'Dept Head TEL-2 mengoreksi waktu anggotanya');
+ok(!(await as('dvTEL', `select correct_time_log('${manId}', now()-interval '8 hours', now()-interval '7 hours 30 minutes', 'Dikoreksi Division Head')`)).error, 'Division Head TEL mengoreksi waktu personel TEL-2');
+ok(!(await as('gh', `select correct_time_log('${manId}', now()-interval '7 hours', now()-interval '6 hours 30 minutes', 'Dikoreksi Group Head')`)).error, 'Group Head TE mengoreksi waktu personel di bawahnya');
+ok(!!(await as('memA', `select correct_time_log('${manId}', now()-interval '40 days', now()-interval '40 days' + interval '1 hour', 'Terlalu lama')`)).error, 'Koreksi ke lebih dari 1 bulan lalu ditolak');
+ok(!!(await as('memA', `insert into time_logs(task_id, source, manual_reason, started_at, ended_at) values ('${T.a1}','manual','Lama sekali', now()-interval '40 days', now()-interval '40 days' + interval '1 hour')`)).error, 'Catatan manual lebih dari 1 bulan lalu ditolak');
+await db.exec(`insert into time_logs(task_id, personnel_id, source, started_at, ended_at) values ('${T.a1}','${pid('memA')}','migration', now()-interval '45 days', now()-interval '45 days' + interval '1 hour')`);
+ok(!!(await as('dh2', `select correct_time_log(id, started_at, ended_at - interval '10 minutes', 'Log lama') from time_logs where source='migration'`)).error, 'Log yang lebih dari 1 bulan tidak bisa dikoreksi lagi');
 const corr = await as('memA', `select corrected_by from time_log_corrections order by created_at`);
-ok(corr.rows.length === 2 && corr.rows[1].corrected_by === pid('dh2'), 'Riwayat koreksi mencatat pengoreksi sebenarnya', JSON.stringify(corr));
+ok(corr.rows.length === 4 && corr.rows[1].corrected_by === pid('dh2') && corr.rows[2].corrected_by === pid('dvTEL'), 'Riwayat koreksi mencatat pengoreksi sebenarnya', JSON.stringify(corr));
 ok((await as('x', `select * from time_logs`)).rows.length === 0, 'Personel lain tidak melihat log waktu Member A');
-ok((await as('dh2', `select * from time_logs where personnel_id='${pid('memA')}'`)).rows.length === 2, 'Dept Head melihat log waktu anggotanya');
+ok((await as('dh2', `select * from time_logs where personnel_id='${pid('memA')}'`)).rows.length === 3, 'Dept Head melihat log waktu anggotanya');
 
 console.log('\n# Akses administrasi');
 ok(denied(await as('pmA', `insert into access_assignments(personnel_id, role, org_unit_id) values ('${pid('pmA')}','group_head','${OU.TE}')`)), 'PM tidak bisa mengangkat dirinya Group Head');
@@ -190,8 +196,16 @@ console.log('\n# Master data, billing, PICA, notes');
 ok(denied(await as('pmA', `insert into categories(name) values ('Kat PM')`)), 'PM tidak bisa menambah Category');
 ok(denied(await as('admin', `insert into categories(name) values ('Kat admin')`)), 'Master Admin tanpa Head tidak bisa menambah Category');
 ok((await as('dh2', `insert into categories(name, weight) values ('Kat baru', 0.5)`)).count === 1, 'Dept Head menambah Category');
-ok((await as('dh2', `select * from billings`)).rows.length === 0, 'Billing tertutup untuk semua peran');
-ok(denied(await as('dh2', `insert into billings(description) values ('x')`)), 'Billing tidak bisa ditulis dari aplikasi');
+ok((await as('dh2', `select * from billings`)).rows.length === 1, 'Dept Head TEL-2 membaca billing project unitnya');
+ok((await as('dvTEL', `select * from billings`)).rows.length === 1, 'Division Head TEL membaca billing project di bawahnya');
+ok((await as('gh', `select * from billings`)).rows.length === 0, 'Group Head tidak membaca billing');
+ok((await as('pmA', `select * from billings`)).rows.length === 0, 'PM tidak membaca billing');
+ok((await as('admin', `select * from billings`)).rows.length === 0, 'Master Admin tidak membaca billing');
+ok((await as('dh1', `select * from billings`)).rows.length === 0, 'Dept Head TEL-1 tidak membaca billing TEL-2');
+ok((await as('dh2', `insert into billings(work_item_id, description) values ('${WI.A}','Billing tambahan A')`)).count === 1, 'Dept Head TEL-2 menambah billing Project A');
+ok(denied(await as('dh2', `insert into billings(work_item_id, description) values ('${WI.D}','Billing D')`)), 'Dept Head TEL-2 tidak bisa menambah billing project TEL-1');
+ok(denied(await as('dh2', `insert into billings(description) values ('Tanpa project')`)), 'Billing tanpa project tidak bisa dibuat dari aplikasi');
+ok((await as('dvTEL', `update billings set status='Billed' where work_item_id='${WI.A}'`)).count === 2, 'Division Head mengubah status billing');
 ok((await as('memA', `select * from pica`)).rows.length === 1, 'Member A membaca PICA yang tertaut ke Project A');
 ok((await as('dh1', `select * from pica`)).rows.length === 1, 'Head membaca semua PICA');
 ok((await as('x', `select * from pica`)).rows.length === 0, 'Personel tanpa akses tidak membaca PICA');
@@ -230,6 +244,34 @@ ok(names(await as('dh1', 'select name from work_items')) === '', 'Role yang suda
 const vr = await as('vpm', 'select name from work_items');
 ok(names(vr) === 'Baru,Project A,Project B,Project D', 'Viewer TEL membaca seluruh cabang TEL');
 ok(denied(await as('vpm', `update tasks set progress=1 where id='${T.a1}'`)), 'Viewer tidak bisa mengubah task');
+
+console.log('\n# PM melihat time log anggotanya');
+const tD = 'c0000000-0000-0000-0000-0000000000d1';
+await db.exec(`insert into tasks(id, work_item_id, name, pic_id) values ('${tD}','${WI.D}','Task D untuk cross','${pid('cross')}')`);
+const crossLog = await as('cross', `insert into time_logs(task_id, source, manual_reason, started_at, ended_at) values ('${tD}','manual','Kerja di D', now()-interval '3 days', now()-interval '3 days' + interval '2 hours') returning id`);
+ok(!crossLog.error, 'Anggota lintas unit mencatat waktu di project lain (D)', JSON.stringify(crossLog));
+ok((await as('pmA', `select * from time_logs where task_id='${tD}'`)).rows.length === 1, 'PM A melihat time log anggotanya di project lain');
+ok((await as('memA', `select * from time_logs where task_id='${tD}'`)).rows.length === 0, 'Sesama anggota tidak melihat time log rekan di project lain');
+ok((await as('dh2', `select * from time_logs where task_id='${tD}'`)).rows.length === 0, 'Dept Head TEL-2 tidak melihat log personel TEL-1 di project TEL-1');
+
+console.log('\n# Approval oleh Division Head');
+const req2 = await as('memA', `insert into task_requests(work_item_id, proposed_name, status) values ('${WI.A}','Usulan kedua','submitted') returning id`);
+ok((await as('dvTEL', `select * from task_requests where id='${req2.rows[0].id}'`)).rows.length === 1, 'Division Head melihat usulan di unit bawahnya');
+ok(!(await as('dvTEL', `select review_task_request('${req2.rows[0].id}','approve')`)).error, 'Division Head menyetujui usulan');
+ok(!!(await as('dh1', `select review_task_request('${req2.rows[0].id}','approve')`)).error, 'Head unit lain tidak bisa mereview');
+ok((await as('gh', `insert into work_item_members(work_item_id, personnel_id, role) values ('${WI.A}','${pid('dh1')}','member')`)).count === 1, 'Group Head mengelola anggota project di bawahnya');
+
+console.log('\n# Tautan akun login');
+await db.exec(`insert into personnel(id, full_name, office_email) values ('10000000-0000-0000-0000-000000000099','Calon Pengguna','calon@example.com')`);
+await db.exec(`insert into auth.users(id, email) values ('00000000-0000-0000-0000-000000000099','Calon@Example.com')`);
+const linked = await db.query(`select user_id from personnel where id='10000000-0000-0000-0000-000000000099'`);
+ok(linked.rows[0].user_id === '00000000-0000-0000-0000-000000000099', 'Akun baru tertaut ke personel lewat email kantor');
+await db.exec(`insert into auth.users(id, email) values ('00000000-0000-0000-0000-000000000098','telat@example.com')`);
+await db.exec(`insert into personnel(id, full_name, office_email) values ('10000000-0000-0000-0000-000000000098','Didaftarkan belakangan','telat@example.com')`);
+const linked2 = await db.query(`select user_id from personnel where id='10000000-0000-0000-0000-000000000098'`);
+ok(linked2.rows[0].user_id === '00000000-0000-0000-0000-000000000098', 'Personel yang didaftarkan setelah akun ada juga tertaut');
+await db.exec(`insert into auth.users(id, email) values ('00000000-0000-0000-0000-000000000097','asing@example.com')`);
+ok((await db.query(`select count(*)::int n from personnel where user_id='00000000-0000-0000-0000-000000000097'`)).rows[0].n === 0, 'Email yang tidak terdaftar tidak mendapat personel');
 
 console.log('\n# Penonaktifan');
 await db.exec(`update personnel set is_active=false where id='${pid('memA')}'`);
