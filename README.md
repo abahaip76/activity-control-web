@@ -22,8 +22,9 @@ supabase/
     20261207221119_keputusan_akses.sql        keputusan Abah 8 Des 2026: billing, batas 1 bulan, semua Head, tautan akun
     20261207222309_staging_notion.sql         staging migrasi Notion, transform personel dan unit, laporan validasi
     20261207223410_notion_keputusan_personel.sql  personel dilewati/digabung, ejaan Hafid, pembuat halaman
-    20261207224104_notes_management.sql       Catatan Manajemen hanya untuk Department/Division Head
-    20261207225312_management_naming.sql      nama umum "manajemen" menggantikan MANTEL
+    20261207224104_notes_management.sql       Management Notes hanya untuk Department/Division Head
+    20261207225312_management_naming.sql      nama umum menggantikan MANTEL
+    20261207225533_management_english_terms.sql istilah Inggris: Management Notes, Management Task
   seed/
     master_admin.sql                          Master Admin pertama
     heads.sql                                 Head TEL dan TED (setelah transform personel)

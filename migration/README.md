@@ -14,8 +14,8 @@ Transform bisa diulang kapan saja. Data yang sudah ada dicocokkan lewat `notion_
 | Task | `tasks`, `task_dependencies` | berikutnya |
 | Time Log | `time_logs` | berikutnya |
 | Milestone, Check List, Internal Findings, PICA, Billing, Activity Progress | tabel masing-masing | berikutnya |
-| Notes, Catatan Manajemen, Library, Ideas | `notes`, `note_links`, `library_items`, `ideas` | berikutnya |
-| Penugasan Manajemen | `work_items` (rutin) dan `tasks` | berikutnya |
+| Notes, Management Notes, Library, Ideas | `notes`, `note_links`, `library_items`, `ideas` | berikutnya |
+| Management Task | `work_items` (rutin) dan `tasks` | berikutnya |
 
 Semua 17 data source sudah ikut diekspor dan dimuat ke staging (`sources.json`), walaupun transform-nya belum ada.
 
@@ -44,9 +44,9 @@ SUPABASE_DB_URL=... node migrate.mjs transform
 - Baris Person yang bukan staf (ACG, Citilink, Production x2, TFP, Syerli, Mas Dhany) dilewati dulu, tercatat di `stg_notion.page_skip`.
 - "Fauzan" digabung ke "M Fauzan Hernowo".
 - Ejaan nama mengikuti Notion: Hafid Pradhitya Jenie.
-- Data manajemen (di Notion bernama MANTEL, singkatan Management TEL) digabung ke data utama dengan nama umum karena fiturnya dipakai semua unit: Catatan Manajemen dan Penugasan Manajemen.
-- Catatan Manajemen (`visibility = 'management'`, `source = 'notion_management'`) hanya bisa dilihat Department Head dan Division Head pada unit terkait. Data hasil migrasi memakai unit TEL.
-- Assignee di Penugasan Manajemen adalah Department Head, bukan PM.
+- Data manajemen (di Notion bernama MANTEL, singkatan Management TEL) digabung ke data utama dengan nama umum karena fiturnya dipakai semua unit: Management Notes dan Management Task.
+- Management Notes (`visibility = 'management'`, `source = 'notion_management'`) hanya bisa dilihat Department Head dan Division Head pada unit terkait. Data hasil migrasi memakai unit TEL.
+- Assignee di Management Task adalah Department Head, bukan PM.
 
 ## Keputusan manual sebelum transform
 
