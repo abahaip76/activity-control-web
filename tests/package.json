@@ -1,0 +1,11 @@
+{
+  "name": "activity-control-db-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node rls.test.mjs ../supabase/migrations"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.2.17"
+  }
+}
