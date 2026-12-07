@@ -1,0 +1,108 @@
+// Ekspor semua data source Activity Control dari Notion ke file JSONL.
+// Notion tetap hanya dibaca. Hasil: <outDir>/<nama>.jsonl, satu halaman per baris,
+// berisi id, waktu dibuat/diubah, status arsip dan properti mentah dari API.
+//
+// Pemakaian: NOTION_TOKEN=... node export.mjs [outDir]
+// Token berasal dari integrasi internal Notion yang sudah diberi akses ke halaman Activity Control.
+
+import fs from 'node:fs';
+import path from 'node:path';
+
+const API = 'https://api.notion.com/v1';
+const VERSION = '2025-09-03';
+const MIN_INTERVAL_MS = 350; // batas Notion sekitar 3 permintaan per detik
+
+export function makeClient(token, fetchImpl = fetch, sleep = (ms) => new Promise((r) => setTimeout(r, ms))) {
+  let last = 0;
+  async function call(method, url, body) {
+    for (let attempt = 1; ; attempt++) {
+      const wait = last + MIN_INTERVAL_MS - Date.now();
+      if (wait > 0) await sleep(wait);
+      last = Date.now();
+      const res = await fetchImpl(`${API}${url}`, {
+        method,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Notion-Version': VERSION,
+          'Content-Type': 'application/json',
+        },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      if (res.status === 429 || res.status >= 500) {
+        if (attempt >= 6) throw new Error(`Notion ${res.status} setelah ${attempt} percobaan: ${url}`);
+        const retry = Number(res.headers.get('retry-after')) || 2 ** attempt;
+        await sleep(retry * 1000);
+        continue;
+      }
+      const data = await res.json();
+      if (!res.ok) throw new Error(`Notion ${res.status} ${data.code}: ${data.message} (${url})`);
+      return data;
+    }
+  }
+  return { call };
+}
+
+// Relasi dan people yang panjang dipotong di respons query; ambil sisanya per properti.
+async function completeProperties(client, page) {
+  for (const [name, prop] of Object.entries(page.properties)) {
+    if (!(prop.has_more && (prop.type === 'relation' || prop.type === 'people'))) continue;
+    const items = [];
+    let cursor;
+    do {
+      const q = cursor ? `?start_cursor=${encodeURIComponent(cursor)}` : '';
+      const data = await client.call('GET', `/pages/${page.id}/properties/${encodeURIComponent(prop.id)}${q}`);
+      for (const r of data.results) items.push(r[prop.type]);
+      cursor = data.has_more ? data.next_cursor : null;
+    } while (cursor);
+    page.properties[name] = { ...prop, [prop.type]: items, has_more: false };
+  }
+  return page;
+}
+
+export async function exportSource(client, dataSourceId, onPage) {
+  let cursor;
+  let count = 0;
+  do {
+    const body = { page_size: 100, ...(cursor ? { start_cursor: cursor } : {}) };
+    const data = await client.call('POST', `/data_sources/${dataSourceId}/query`, body);
+    for (const page of data.results) {
+      await completeProperties(client, page);
+      onPage({
+        id: page.id,
+        created_time: page.created_time,
+        last_edited_time: page.last_edited_time,
+        archived: Boolean(page.archived || page.in_trash),
+        url: page.url,
+        properties: page.properties,
+      });
+      count++;
+    }
+    cursor = data.has_more ? data.next_cursor : null;
+  } while (cursor);
+  return count;
+}
+
+async function main() {
+  const token = process.env.NOTION_TOKEN;
+  if (!token) throw new Error('NOTION_TOKEN belum diisi');
+  const outDir = process.argv[2] || 'export';
+  fs.mkdirSync(outDir, { recursive: true });
+  const sources = JSON.parse(fs.readFileSync(new URL('./sources.json', import.meta.url), 'utf8'));
+  const client = makeClient(token);
+  const summary = {};
+
+  for (const [name, id] of Object.entries(sources)) {
+    const file = path.join(outDir, `${name}.jsonl`);
+    const out = fs.createWriteStream(file);
+    const n = await exportSource(client, id, (page) => out.write(JSON.stringify(page) + '\n'));
+    await new Promise((r) => out.end(r));
+    summary[name] = n;
+    console.log(`${name.padEnd(18)} ${String(n).padStart(6)} halaman`);
+  }
+
+  fs.writeFileSync(path.join(outDir, 'summary.json'), JSON.stringify({ exported_at: new Date().toISOString(), counts: summary }, null, 2));
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  main().catch((e) => { console.error(e.message); process.exit(1); });
+}

@@ -1,0 +1,15 @@
+{
+  "name": "activity-control-migration",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "export": "node export.mjs export",
+    "load": "node migrate.mjs load export",
+    "transform": "node migrate.mjs transform",
+    "report": "node migrate.mjs report"
+  },
+  "dependencies": {
+    "pg": "^8.13.1"
+  }
+}

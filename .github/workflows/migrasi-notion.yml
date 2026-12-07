@@ -1,0 +1,56 @@
+name: Migrasi Notion
+
+on:
+  workflow_dispatch:
+    inputs:
+      langkah:
+        description: 'Langkah yang dijalankan'
+        type: choice
+        options: [semua, ekspor-dan-muat, transform, laporan]
+        default: semua
+      target:
+        description: 'Project Supabase tujuan'
+        type: choice
+        options: [dev, prod]
+        default: dev
+
+jobs:
+  migrasi:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.target }}
+    defaults:
+      run:
+        working-directory: migration
+    env:
+      NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+
+      - name: Ekspor dari Notion
+        if: inputs.langkah == 'semua' || inputs.langkah == 'ekspor-dan-muat'
+        run: node export.mjs export
+
+      - name: Muat ke staging
+        if: inputs.langkah == 'semua' || inputs.langkah == 'ekspor-dan-muat'
+        run: node migrate.mjs load export
+
+      - name: Transform
+        if: inputs.langkah == 'semua' || inputs.langkah == 'transform'
+        run: node migrate.mjs transform
+
+      - name: Laporan validasi
+        if: inputs.langkah == 'laporan'
+        run: node migrate.mjs report
+
+      - name: Simpan hasil ekspor (7 hari)
+        if: always() && (inputs.langkah == 'semua' || inputs.langkah == 'ekspor-dan-muat')
+        uses: actions/upload-artifact@v4
+        with:
+          name: ekspor-notion-${{ inputs.target }}-${{ github.run_number }}
+          path: migration/export
+          retention-days: 7

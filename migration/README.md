@@ -1,0 +1,56 @@
+# Migrasi data dari Notion
+
+Alurnya: ekspor dari Notion (hanya baca), muat ke tabel staging `stg_notion.pages`, ubah ke tabel aplikasi lewat `stg_notion.transform_all()`, lalu cocokkan hasilnya dengan `stg_notion.validation_report()`.
+
+Transform bisa diulang kapan saja. Data yang sudah ada dicocokkan lewat `notion_id`, jadi tidak ada yang tercipta ganda. Selama transform, notifikasi email dan audit log dimatikan.
+
+## Status per data
+
+| Data Notion | Tabel aplikasi | Status |
+| --- | --- | --- |
+| Person | `personnel`, `org_units`, `unit_assignments`, `notion_person_map` | siap |
+| Customers, Category | `customers`, `categories` | berikutnya |
+| Project | `work_items`, `work_item_members` | berikutnya |
+| Task | `tasks`, `task_dependencies` | berikutnya |
+| Time Log | `time_logs` | berikutnya |
+| Milestone, Check List, Internal Findings, PICA, Billing, Activity Progress | tabel masing-masing | berikutnya |
+| Notes, Notes MANTEL, Library, Ideas | `notes`, `note_links`, `library_items`, `ideas` | berikutnya |
+| TEL Assignment (MANTEL) | belum ada padanan | perlu keputusan |
+
+Semua 17 data source sudah ikut diekspor dan dimuat ke staging (`sources.json`), walaupun transform-nya belum ada.
+
+## Persiapan sekali saja
+
+1. **Integrasi Notion.** Buka notion.so/profile/integrations, buat integrasi internal bernama `Activity Control Export` dengan kemampuan *Read content* saja. Salin tokennya. Lalu di halaman Notion **Activity Control** dan **MANTEL**: menu `...` → *Connections* → tambahkan integrasi itu.
+2. **Connection string Supabase.** Dashboard project → *Connect* → *Session pooler*. Salin URI-nya dan ganti `[YOUR-PASSWORD]` dengan password database.
+3. **Secret GitHub.** Repo → *Settings* → *Environments* → buat environment `dev` (dan nanti `prod`). Di masing-masing isi secret `NOTION_TOKEN` dan `SUPABASE_DB_URL`.
+
+## Menjalankan
+
+Repo → *Actions* → **Migrasi Notion** → *Run workflow*. Pilih langkah `semua` dan target `dev`. Hasil laporan validasi muncul di log langkah *Transform*. File ekspor disimpan sebagai artifact selama 7 hari.
+
+Bisa juga dari komputer sendiri (Node 20+):
+
+```
+cd migration
+npm install
+NOTION_TOKEN=... node export.mjs export
+SUPABASE_DB_URL=... node migrate.mjs load export
+SUPABASE_DB_URL=... node migrate.mjs transform
+```
+
+## Keputusan manual sebelum transform
+
+Isi lewat SQL editor Supabase:
+
+- **Personel ganda atau bukan orang.** Gabungkan halaman ganda:
+  `insert into stg_notion.person_merge values ('<id halaman yang dibuang>', '<id halaman yang dipakai>', 'alasan');`
+- **Personel yang sudah terdaftar lebih dulu** (misalnya Master Admin) ditautkan lewat email kantor di `stg_notion.person_links`. Arief dan Hafid sudah terisi.
+- **Koreksi unit** kalau aturan kode otomatis salah:
+  `insert into stg_notion.unit_overrides values ('TFC', 'division', 'TF', 'Nama lengkap unit');`
+
+Aturan kode unit: kode bertanda hubung (TEL-2) jadi department di bawah TEL, kode tiga huruf (TEL) jadi division di bawah dua huruf pertamanya (TE) bila unit itu ada, kode dua huruf (TE, GA, QG) jadi group.
+
+## Uji
+
+`tests/migration.test.mjs` menguji ekspor dengan API Notion tiruan (paging, relasi panjang, batas 429) dan transform personel/unit di PGlite, termasuk pengulangan dan penggabungan.

@@ -5,6 +5,7 @@ Pengganti workspace Notion "Activity Control" untuk TEL-2 GMF AeroAsia, dibangun
 ## Status
 
 - Fase 1 (fondasi): skema database terpasang di project Supabase `ac-dev` (paket gratis, region ap-southeast-1).
+- Migrasi Notion: tahap personel dan unit organisasi siap, entitas lain menyusul. Lihat `migration/README.md`.
 - Fase 2 (akses per peran): RLS, trigger penjaga, fungsi approval task dan koreksi waktu terpasang di `ac-dev`. Aturannya ada di `docs/akses-per-peran.md`.
 
 ## Struktur
@@ -19,12 +20,16 @@ supabase/
     20261207143040_rls_guards_and_actions.sql trigger penjaga, RPC review_task_request dan correct_time_log
     20261207143123_rls_policies.sql           policy per tabel
     20261207221119_keputusan_akses.sql        keputusan Abah 8 Des 2026: billing, batas 1 bulan, semua Head, tautan akun
+    20261207222309_staging_notion.sql         staging migrasi Notion, transform personel dan unit, laporan validasi
   seed/
     master_admin.sql                          Master Admin pertama
+migration/                                    ekspor Notion, muat staging, transform (lihat migration/README.md)
+.github/workflows/migrasi-notion.yml          menjalankan migrasi dari GitHub Actions
 docs/
   akses-per-peran.md                          matriks akses yang ditegakkan dan keputusan yang masih terbuka
 tests/
-  rls.test.mjs                                uji akses per peran (PGlite), jalankan: cd tests && npm install && npm test
+  rls.test.mjs                                uji akses per peran (PGlite)
+  migration.test.mjs                          uji ekspor dan transform migrasi; jalankan semua: cd tests && npm install && npm test
 ```
 
 Nama file migrasi mengikuti versi yang tercatat di `supabase_migrations.schema_migrations` pada project `ac-dev`, supaya `supabase db push` tidak menjalankan ulang migrasi yang sudah ada.
