@@ -39,6 +39,7 @@ Akun login tertaut ke personel lewat email kantor (`personnel.office_email`), ke
 | Category, Weight, checklist template | | | | | ya | ya | |
 | Customer, aset | | | | | ya | ya | ya |
 | Struktur unit, personel, penugasan akses | | | | | | | ya |
+| Catatan manajemen (MANTEL) | | | | | unit sendiri, di atas atau di bawahnya | Division Head saja | |
 | Billing | | | | | project di unitnya | Division Head saja | |
 | Hapus work item, task, time log | tidak ada | | | | | | |
 
@@ -61,6 +62,10 @@ Kolom kosong berarti tidak boleh.
 4. Sesama anggota project melihat time log di project itu. PM melihat seluruh time log personel yang menjadi anggota project yang ia pimpin, termasuk di project lain.
 5. Master Admin pertama: Arief Suwardiman (arief.s@gmf-aeroasia.co.id) dan Hafid Pradhitya Jenie (hafid@gmf-aeroasia.co.id). Lihat `supabase/seed/master_admin.sql`.
 
+## Catatan manajemen (keputusan 8 Desember 2026)
+
+Catatan asal MANTEL dan catatan baru bertanda `visibility = 'management'` hanya bisa dilihat dan diubah Department Head dan Division Head. Catatan itu terikat ke satu unit; seorang Head melihatnya bila unit catatan sama dengan unitnya, berada di bawahnya, atau di atasnya (Head TEL-1 melihat catatan unit TEL). Group Head, Master Admin, PM, anggota, dan Viewer tidak melihatnya, walaupun catatannya ditautkan ke project yang bisa mereka buka.
+
 ## Masih terbuka
 
 - Penguncian time log setelah masuk laporan atau billing.
@@ -68,4 +73,4 @@ Kolom kosong berarti tidak boleh.
 
 ## Uji
 
-`tests/rls.test.mjs` menjalankan semua migrasi di PGlite lalu menguji 125 skenario per peran, termasuk skenario penerimaan di `Matriks-Kewenangan`. Jalankan dengan `cd tests && npm install && npm test`.
+`tests/rls.test.mjs` menjalankan semua migrasi di PGlite lalu menguji 141 skenario per peran, termasuk skenario penerimaan di `Matriks-Kewenangan`. Jalankan dengan `cd tests && npm install && npm test`.

@@ -44,7 +44,9 @@ SUPABASE_DB_URL=... node migrate.mjs transform
 - Baris Person yang bukan staf (ACG, Citilink, Production x2, TFP, Syerli, Mas Dhany) dilewati dulu, tercatat di `stg_notion.page_skip`.
 - "Fauzan" digabung ke "M Fauzan Hernowo".
 - Ejaan nama mengikuti Notion: Hafid Pradhitya Jenie.
-- MANTEL (Notes dan TEL Assignment) digabung ke data utama. Aksesnya diatur lewat aturan unit dan project yang sama.
+- MANTEL (Notes dan TEL Assignment) digabung ke data utama.
+- Notes MANTEL menjadi catatan manajemen (`visibility = 'management'`, unit TEL): hanya Department Head dan Division Head yang bisa melihat.
+- Assignee di TEL Assignment adalah Department Head, bukan PM.
 
 ## Keputusan manual sebelum transform
 

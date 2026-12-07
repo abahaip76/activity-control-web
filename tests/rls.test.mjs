@@ -238,6 +238,26 @@ const xr = await as('x', 'select name from work_items');
 ok(names(xr) === 'Project B,Project D', 'Akses Project A hilang setelah dikeluarkan; akses B (peran PM) dan D (Viewer TEL-1) tetap');
 ok(denied(await as('pmA', `update tasks set work_item_id='${WI.B}' where id='${T.a2}'`)), 'PM A tidak bisa memindah task ke Project B');
 
+console.log('\n# Catatan manajemen (MANTEL)');
+const mn = await as('dh2', `insert into notes(subject, category, visibility, org_unit_id) values ('Rapat manajemen TEL','Meeting Note','management','${OU.TEL}') returning id`);
+ok(!mn.error, 'Dept Head TEL-2 membuat catatan manajemen unit TEL', JSON.stringify(mn));
+const mnId = mn.rows?.[0]?.id;
+ok(!(await as('dh2', `insert into note_links(note_id, work_item_id) values ('${mnId}','${WI.A}')`)).error, 'Catatan manajemen ditautkan ke Project A');
+ok((await as('dvTEL', `select * from notes where id='${mnId}'`)).rows.length === 1, 'Division Head TEL melihat catatan manajemen');
+ok((await as('dh1', `select * from notes where id='${mnId}'`)).rows.length === 1, 'Dept Head TEL-1 (di bawah TEL) melihat catatan manajemen');
+ok((await as('gh', `select * from notes where id='${mnId}'`)).rows.length === 0, 'Group Head tidak melihat catatan manajemen');
+ok((await as('admin', `select * from notes where id='${mnId}'`)).rows.length === 0, 'Master Admin tidak melihat catatan manajemen');
+ok((await as('pmA', `select * from notes where id='${mnId}'`)).rows.length === 0, 'PM Project A tidak melihat walau catatan tertaut ke project-nya');
+ok((await as('memA', `select * from notes where id='${mnId}'`)).rows.length === 0, 'Anggota project tidak melihat catatan manajemen');
+ok((await as('pmA', `select * from note_links where note_id='${mnId}'`)).rows.length === 0, 'Tautan catatan manajemen juga tersembunyi');
+ok((await as('vpm', `select * from notes where id='${mnId}'`)).rows.length === 0, 'Viewer TEL tidak melihat catatan manajemen');
+ok(denied(await as('memA', `insert into notes(subject, visibility, org_unit_id) values ('Coba','management','${OU.TEL}')`)), 'Bukan Head tidak bisa membuat catatan manajemen');
+ok(denied(await as('dh1', `insert into notes(subject, visibility, org_unit_id) values ('Unit lain','management','${OU.TX1}')`)), 'Head tidak bisa membuat catatan manajemen untuk unit di luar cakupannya');
+ok(!!(await as('dh2', `insert into notes(subject, visibility) values ('Tanpa unit','management')`)).error, 'Catatan manajemen wajib punya unit');
+ok(denied(await as('memA', `update notes set visibility='normal' where id='${mnId}'`)), 'Bukan Head tidak bisa membuka catatan manajemen');
+ok((await as('dvTEL', `update notes set follow_up='Tindak lanjut' where id='${mnId}'`)).count === 1, 'Division Head bisa memperbarui catatan manajemen');
+ok((await as('pmA', `select * from notes where subject='Catatan rapat'`)).rows.length === 1, 'Catatan biasa tetap mengikuti aturan lama');
+
 console.log('\n# Masa berlaku role');
 await db.exec(`update access_assignments set valid_from=current_date-30, valid_to=current_date-1 where personnel_id='${pid('dh1')}'`);
 ok(names(await as('dh1', 'select name from work_items')) === '', 'Role yang sudah berakhir tidak memberi akses');
