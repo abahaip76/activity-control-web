@@ -66,6 +66,16 @@ Kolom kosong berarti tidak boleh.
 
 Catatan asal MANTEL dan catatan baru bertanda `visibility = 'management'` hanya bisa dilihat dan diubah Department Head dan Division Head. Catatan itu terikat ke satu unit; seorang Head melihatnya bila unit catatan sama dengan unitnya, berada di bawahnya, atau di atasnya (Head TEL-1 melihat catatan unit TEL). Group Head, Master Admin, PM, anggota, dan Viewer tidak melihatnya, walaupun catatannya ditautkan ke project yang bisa mereka buka.
 
+## Head yang terdaftar (8 Desember 2026)
+
+| Nama | Peran | Unit |
+| --- | --- | --- |
+| Viona Nauvalisya | Division Head | TEL, TED |
+| Hafid Pradhitya Jenie | Department Head | TEL-1 |
+| Arief Suwardiman | Department Head | TEL-2 |
+
+Lihat `supabase/seed/heads.sql`. Head unit lain (TEA, TEM, TER dan department-nya) belum diisi.
+
 ## Masih terbuka
 
 - Penguncian time log setelah masuk laporan atau billing.

@@ -25,6 +25,7 @@ supabase/
     20261207224104_notes_management.sql       catatan manajemen hanya untuk Department/Division Head
   seed/
     master_admin.sql                          Master Admin pertama
+    heads.sql                                 Head TEL dan TED (setelah transform personel)
 migration/                                    ekspor Notion, muat staging, transform (lihat migration/README.md)
 .github/workflows/migrasi-notion.yml          menjalankan migrasi dari GitHub Actions
 docs/
