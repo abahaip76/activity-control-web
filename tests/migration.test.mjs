@@ -262,6 +262,18 @@ ok((await db.query(`select count(*)::int n from work_items`)).rows[0].n === 3, '
 ok((await db.query(`select count(*)::int n from work_item_members`)).rows[0].n === 1, 'Transform diulang: anggota tidak ganda');
 ok((await db.query(`select count(*)::int n from tasks t join tasks p on p.id=t.parent_id`)).rows[0].n === 3, 'Transform diulang: hierarki tetap sama');
 
+// Anggota yang tidak ada lagi di Notion tidak dihapus otomatis, hanya dicatat
+await db.query(`insert into work_item_members (work_item_id, personnel_id)
+  select w.id, p.id from work_items w, personnel p where w.notion_id='p-1' and p.full_name='Hafid Pradhitya Jenie'`);
+await db.query('select * from stg_notion.transform_all()');
+ok((await db.query(`select count(*)::int n from work_item_members`)).rows[0].n === 2, 'Anggota di luar Notion tidak dihapus transform');
+const lastIss = (await db.query(`select i.entity, i.issue from stg_notion.issues i
+  where i.run_id = (select max(id) from stg_notion.runs where step='transform')`)).rows;
+ok(lastIss.some((i) => i.entity === 'project_member' && i.issue.includes('Hafid')), 'Anggota yang tidak ada di Notion dicatat untuk dicek');
+ok(lastIss.filter((i) => i.entity === 'management_task' && i.issue.includes('tanpa Assignee')).length === 1, 'Catatan transform tidak menumpuk di run terakhir');
+await db.query(`delete from work_item_members m using personnel p where p.id=m.personnel_id and p.full_name='Hafid Pradhitya Jenie'`);
+await db.query('select * from stg_notion.transform_all()');
+
 console.log('\n# Laporan validasi');
 const rep = (await db.query('select * from stg_notion.validation_report()')).rows;
 for (const r of rep) console.log(`    ${r.status.padEnd(4)} ${r.pemeriksaan}: notion=${r.notion ?? '-'} app=${r.aplikasi ?? '-'}${r.rincian ? ' | ' + r.rincian.slice(0, 90) : ''}`);

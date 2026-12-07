@@ -2,9 +2,11 @@
 -- task (hierarki, dependensi) dan Management Task (dari TEL Assignment di Notion).
 -- Semua transform aman diulang: data dicocokkan lewat notion_id.
 
--- Catatan masalah per baris selama transform (dikosongkan tiap transform_all)
+-- Catatan masalah per baris selama transform. Tiap transform_all memakai nomor run baru,
+-- dan laporan hanya membaca catatan run terakhir (catatan lama dibiarkan sebagai riwayat).
 create table stg_notion.issues (
   id        bigint generated always as identity primary key,
+  run_id    bigint default nullif(current_setting('app.run_id', true), '')::bigint,
   entity    text not null,
   page_id   text,
   issue     text not null,
@@ -58,6 +60,40 @@ create or replace function stg_notion.clamp01(p numeric) returns numeric
 language sql immutable set search_path = '' as $$
   select case when p is null then null else least(greatest(p, 0), 1) end
 $$;
+
+-- ---------------------------------------------------------------------
+-- Baris Notion yang siap ditransform (tanpa yang diarsipkan dan yang dilewati)
+-- ---------------------------------------------------------------------
+
+create view stg_notion.v_project with (security_invoker = on) as
+select p.page_id, p.properties as props, p.created_time,
+       stg_notion.personnel_id(stg_notion.first_rel(p.properties, 'PIC Project')) as pm,
+       stg_notion.user_personnel(p.created_by) as creator
+from stg_notion.pages p
+where p.source = 'project' and not p.archived and not stg_notion.skipped(p.source, p.page_id);
+
+-- Anggota project menurut Notion (PM tidak dicatat ulang sebagai anggota)
+create view stg_notion.v_project_member with (security_invoker = on) as
+select distinct w.id as work_item_id, stg_notion.personnel_id(r) as personnel_id
+from stg_notion.v_project t
+join public.work_items w on w.notion_id = t.page_id,
+lateral unnest(stg_notion.p_rel(t.props, 'Members - Project')) r
+where stg_notion.personnel_id(r) is not null
+  and stg_notion.personnel_id(r) is distinct from w.pm_id;
+
+create view stg_notion.v_task with (security_invoker = on) as
+select p.page_id, p.properties as props, p.created_time, p.created_by,
+       stg_notion.first_rel(p.properties, 'Parent-task') as parent_native,
+       stg_notion.first_rel(p.properties, 'Parent item') as parent_item
+from stg_notion.pages p
+where p.source = 'task' and not p.archived and not stg_notion.skipped(p.source, p.page_id);
+
+create view stg_notion.v_assign with (security_invoker = on) as
+select p.page_id, p.properties as props, p.created_time, p.created_by,
+       stg_notion.p_people(p.properties, 'Assignee') as assignees,
+       stg_notion.first_rel(p.properties, 'Parent task') as parent_page
+from stg_notion.pages p
+where p.source = 'management_assignment' and not p.archived and not stg_notion.skipped(p.source, p.page_id);
 
 -- ---------------------------------------------------------------------
 -- Customer, kategori, aset
@@ -117,18 +153,11 @@ declare
   n integer;
   tel uuid := (select u.id from public.org_units u where u.code = 'TEL');
 begin
-  create temporary table tmp_project on commit drop as
-  select p.page_id, p.properties as props, p.created_time,
-         stg_notion.personnel_id(stg_notion.first_rel(p.properties, 'PIC Project')) as pm,
-         stg_notion.user_personnel(p.created_by) as creator
-  from stg_notion.pages p
-  where p.source = 'project' and not p.archived and not stg_notion.skipped(p.source, p.page_id);
-
   insert into stg_notion.issues (entity, page_id, issue, severity)
   select 'project_unit', t.page_id,
          case when t.pm is null and t.creator is null then 'Unit project memakai TEL (tanpa PM dan pembuat)'
               else 'Unit project dari pembuat halaman (tanpa PM)' end, 'INFO'
-  from tmp_project t
+  from stg_notion.v_project t
   where t.pm is null or stg_notion.personnel_unit(t.pm) is null;
 
   insert into public.work_items (
@@ -160,7 +189,7 @@ begin
          stg_notion.p_bool(t.props, 'Archive'),
          t.creator,
          coalesce(t.created_time, now())
-  from tmp_project t
+  from stg_notion.v_project t
   on conflict (notion_id) do update set
     name = excluded.name, description = excluded.description, customer_id = excluded.customer_id,
     category_id = excluded.category_id, org_unit_id = excluded.org_unit_id, pm_id = excluded.pm_id,
@@ -179,27 +208,28 @@ begin
                                                     stg_notion.p_text(t.props, 'Billing Status (1)')), 'Not Started', 'Not started')), 'N/A'),
          stg_notion.p_num(t.props, 'Estimated Revenue'), stg_notion.p_num(t.props, 'Proposed COGS'),
          stg_notion.p_num(t.props, 'MH Rate'), stg_notion.p_num(t.props, 'Budget'), stg_notion.p_num(t.props, 'Amount')
-  from tmp_project t join public.work_items w on w.notion_id = t.page_id
+  from stg_notion.v_project t join public.work_items w on w.notion_id = t.page_id
   on conflict (work_item_id) do update set
     billing_status = excluded.billing_status, estimated_revenue = excluded.estimated_revenue,
     proposed_cogs = excluded.proposed_cogs, mh_rate = excluded.mh_rate, budget = excluded.budget, amount = excluded.amount;
   get diagnostics n = row_count;
   step := 'keuangan project'; affected := n; return next;
 
-  -- Anggota: disamakan dengan Notion (PM tidak dicatat ulang sebagai anggota)
-  delete from public.work_item_members m
-  using public.work_items w
-  where m.work_item_id = w.id and w.notion_id in (select t.page_id from tmp_project t);
-
+  -- Anggota dari Notion ditambahkan (PM tidak dicatat ulang sebagai anggota).
+  -- Anggota yang sudah tidak ada di Notion tidak dihapus otomatis, hanya dicatat untuk dicek.
   insert into public.work_item_members (work_item_id, personnel_id, role)
-  select distinct w.id, stg_notion.personnel_id(r), 'member'::public.member_role
-  from tmp_project t
-  join public.work_items w on w.notion_id = t.page_id,
-  lateral unnest(stg_notion.p_rel(t.props, 'Members - Project')) r
-  where stg_notion.personnel_id(r) is not null
-    and stg_notion.personnel_id(r) is distinct from w.pm_id;
+  select m.work_item_id, m.personnel_id, 'member'::public.member_role from stg_notion.v_project_member m
+  on conflict (work_item_id, personnel_id) do nothing;
   get diagnostics n = row_count;
-  step := 'anggota project'; affected := n; return next;
+  step := 'anggota project baru'; affected := n; return next;
+
+  insert into stg_notion.issues (entity, page_id, issue)
+  select 'project_member', w.notion_id, 'Anggota ' || p.full_name || ' tidak ada lagi di Notion; hapus manual bila perlu'
+  from public.work_item_members m
+  join public.work_items w on w.id = m.work_item_id
+  join public.personnel p on p.id = m.personnel_id
+  where w.notion_id in (select t.page_id from stg_notion.v_project t)
+    and not exists (select 1 from stg_notion.v_project_member x where x.work_item_id = m.work_item_id and x.personnel_id = m.personnel_id);
 end $$;
 
 -- ---------------------------------------------------------------------
@@ -216,13 +246,6 @@ declare
   n integer;
   r record;
 begin
-  create temporary table tmp_task on commit drop as
-  select p.page_id, p.properties as props, p.created_time, p.created_by,
-         stg_notion.first_rel(p.properties, 'Parent-task') as parent_native,
-         stg_notion.first_rel(p.properties, 'Parent item') as parent_item
-  from stg_notion.pages p
-  where p.source = 'task' and not p.archived and not stg_notion.skipped(p.source, p.page_id);
-
   insert into public.tasks (
     notion_id, work_item_id, parent_id, name, status, priority, pic_id, task_start, task_end, actual_end,
     time_block_start, time_block_end, weight, progress, task_category, stages, uic, asset_id, remarks,
@@ -251,7 +274,7 @@ begin
          stg_notion.p_bool(t.props, 'Scheduled'),
          stg_notion.user_personnel(t.created_by),
          coalesce(t.created_time, now())
-  from tmp_task t
+  from stg_notion.v_task t
   on conflict (notion_id) do update set
     work_item_id = excluded.work_item_id, parent_id = null, name = excluded.name, status = excluded.status,
     priority = excluded.priority, pic_id = excluded.pic_id, task_start = excluded.task_start,
@@ -264,19 +287,19 @@ begin
 
   insert into stg_notion.issues (entity, page_id, issue, severity)
   select 'task_parent', t.page_id, 'Parent-task dan Parent item berbeda; dipakai Parent-task', 'INFO'
-  from tmp_task t
+  from stg_notion.v_task t
   where t.parent_native is not null and t.parent_item is not null and t.parent_native <> t.parent_item;
 
   insert into stg_notion.issues (entity, page_id, issue, severity)
   select 'task_pic', t.page_id, 'PIC di Notion tidak ikut dimigrasikan (dilewati)', 'INFO'
-  from tmp_task t
+  from stg_notion.v_task t
   where stg_notion.first_rel(t.props, 'PIC _Task') is not null
     and stg_notion.personnel_id(stg_notion.first_rel(t.props, 'PIC _Task')) is null;
 
   n := 0;
   for r in
     select c.id as child_id, par.id as parent_id, t.page_id
-    from tmp_task t
+    from stg_notion.v_task t
     join public.tasks c on c.notion_id = t.page_id
     join public.tasks par on par.notion_id = coalesce(t.parent_native, t.parent_item)
     where par.id <> c.id
@@ -295,10 +318,10 @@ begin
   select distinct blocking.id, blocked.id
   from (
     select b as blocking_page, t.page_id as blocked_page
-    from tmp_task t, lateral unnest(stg_notion.p_rel(t.props, 'Blocked by')) b
+    from stg_notion.v_task t, lateral unnest(stg_notion.p_rel(t.props, 'Blocked by')) b
     union
     select t.page_id, b
-    from tmp_task t, lateral unnest(stg_notion.p_rel(t.props, 'Blocking')) b
+    from stg_notion.v_task t, lateral unnest(stg_notion.p_rel(t.props, 'Blocking')) b
   ) d
   join public.tasks blocking on blocking.notion_id = d.blocking_page
   join public.tasks blocked on blocked.notion_id = d.blocked_page
@@ -335,13 +358,6 @@ begin
   on conflict (notion_id) do update set name = excluded.name, org_unit_id = excluded.org_unit_id
   returning id into container;
 
-  create temporary table tmp_assign on commit drop as
-  select p.page_id, p.properties as props, p.created_time, p.created_by,
-         stg_notion.p_people(p.properties, 'Assignee') as assignees,
-         stg_notion.first_rel(p.properties, 'Parent task') as parent_page
-  from stg_notion.pages p
-  where p.source = 'management_assignment' and not p.archived and not stg_notion.skipped(p.source, p.page_id);
-
   insert into public.tasks (
     notion_id, work_item_id, parent_id, name, status, priority, pic_id, task_start, task_end,
     time_block_start, time_block_end, weight, progress, stages, created_by, created_at)
@@ -360,7 +376,7 @@ begin
          stg_notion.p_multi(a.props, 'Tags'),
          stg_notion.user_personnel(a.created_by),
          coalesce(a.created_time, now())
-  from tmp_assign a
+  from stg_notion.v_assign a
   on conflict (notion_id) do update set
     work_item_id = excluded.work_item_id, parent_id = null, name = excluded.name, status = excluded.status,
     priority = excluded.priority, pic_id = excluded.pic_id, task_start = excluded.task_start,
@@ -375,13 +391,13 @@ begin
               when stg_notion.user_personnel(a.assignees[1]) is null then 'Assignee tidak cocok dengan personel mana pun'
               else 'Assignee lebih dari satu; hanya yang pertama menjadi PIC' end,
          case when cardinality(a.assignees) > 1 and stg_notion.user_personnel(a.assignees[1]) is not null then 'INFO' else 'CEK' end
-  from tmp_assign a
+  from stg_notion.v_assign a
   where cardinality(a.assignees) <> 1 or stg_notion.user_personnel(a.assignees[1]) is null;
 
   n := 0;
   for r in
     select c.id as child_id, par.id as parent_id, a.page_id
-    from tmp_assign a
+    from stg_notion.v_assign a
     join public.tasks c on c.notion_id = a.page_id
     join public.tasks par on par.notion_id = a.parent_page
     where par.id <> c.id
@@ -404,15 +420,17 @@ end $$;
 create or replace function stg_notion.transform_all()
 returns table (step text, affected integer)
 language plpgsql set search_path = '' as $$
+declare
+  run bigint;
 begin
   perform set_config('app.migration', 'on', true);
-  delete from stg_notion.issues;
+  insert into stg_notion.runs (step) values ('transform') returning id into run;
+  perform set_config('app.run_id', run::text, true);
   return query select * from stg_notion.transform_org_personnel();
   return query select * from stg_notion.transform_master();
   return query select * from stg_notion.transform_work_items();
   return query select * from stg_notion.transform_tasks();
   return query select * from stg_notion.transform_management_tasks();
-  insert into stg_notion.runs (step) values ('transform');
   perform set_config('app.migration', 'off', true);
 end $$;
 
@@ -420,7 +438,82 @@ end $$;
 -- Laporan validasi
 -- ---------------------------------------------------------------------
 
-alter function stg_notion.validation_report() rename to validation_report_personnel;
+-- Laporan personel (isi sama dengan validation_report sebelumnya)
+create or replace function stg_notion.validation_report_personnel()
+returns table (pemeriksaan text, notion integer, aplikasi integer, status text, rincian text)
+language plpgsql stable set search_path = '' as $$
+declare
+  a integer; b integer; d text;
+begin
+  select count(*) into a from stg_notion.pages p
+  where p.source = 'person' and not p.archived and not stg_notion.person_excluded(p.page_id);
+  select count(*) into b from public.personnel per
+  where exists (select 1 from stg_notion.pages p where p.source = 'person' and p.page_id = per.notion_id);
+  pemeriksaan := 'Personel'; notion := a; aplikasi := b;
+  status := case when a = b then 'OK' else 'CEK' end; rincian := null; return next;
+
+  select count(distinct upper(c)) into a
+  from stg_notion.pages p,
+       lateral unnest(array[stg_notion.p_text(p.properties, 'Division'), stg_notion.p_text(p.properties, 'Department')]) c
+  where p.source = 'person' and not p.archived and not stg_notion.person_excluded(p.page_id) and c is not null;
+  select count(*), string_agg(u.code || ' (' || u.level || coalesce(', induk ' || par.code, '') || ')', '; ' order by u.code)
+    into b, d
+  from public.org_units u left join public.org_units par on par.id = u.parent_id;
+  pemeriksaan := 'Unit organisasi'; notion := a; aplikasi := b;
+  status := case when a <= b then 'OK' else 'CEK' end; rincian := d; return next;
+
+  select count(*) into a from stg_notion.pages p
+  where p.source = 'person' and not p.archived and not stg_notion.person_excluded(p.page_id) and stg_notion.person_unit_code(p.properties) is not null;
+  select count(distinct ua.personnel_id) into b
+  from public.unit_assignments ua join public.personnel per on per.id = ua.personnel_id
+  where per.notion_id is not null;
+  pemeriksaan := 'Personel dengan unit'; notion := a; aplikasi := b;
+  status := case when a = b then 'OK' else 'CEK' end; rincian := null; return next;
+
+  select count(*), string_agg(stg_notion.p_text(p.properties, 'Full Name'), ', ' order by 1)
+    into a, d
+  from stg_notion.pages p
+  where p.source = 'person' and not p.archived and not stg_notion.person_excluded(p.page_id) and stg_notion.person_unit_code(p.properties) is null;
+  pemeriksaan := 'Personel tanpa unit (mungkin bukan orang)'; notion := a; aplikasi := null;
+  status := case when a = 0 then 'OK' else 'CEK' end; rincian := d; return next;
+
+  select count(*), string_agg(nm || ' x' || c, ', ') into a, d
+  from (select lower(stg_notion.p_text(p.properties, 'Full Name')) nm, count(*) c
+        from stg_notion.pages p
+        where p.source = 'person' and not p.archived and not stg_notion.person_excluded(p.page_id)
+        group by 1 having count(*) > 1) x;
+  pemeriksaan := 'Nama personel ganda'; notion := a; aplikasi := null;
+  status := case when a = 0 then 'OK' else 'CEK' end; rincian := d; return next;
+
+  select count(distinct acc) into a
+  from stg_notion.pages p, lateral unnest(stg_notion.p_people(p.properties, 'Account')) acc
+  where p.source = 'person' and not p.archived and not stg_notion.person_excluded(p.page_id);
+  select count(*) into b from public.notion_person_map;
+  pemeriksaan := 'Akun Notion terpetakan'; notion := a; aplikasi := b;
+  status := case when a = b then 'OK' else 'CEK' end; rincian := null; return next;
+
+  select count(*), string_agg(per.full_name, ', ' order by per.full_name) into a, d
+  from public.personnel per where per.office_email is null and per.is_active;
+  pemeriksaan := 'Personel tanpa email kantor'; notion := null; aplikasi := a;
+  status := case when a = 0 then 'OK' else 'INFO' end; rincian := d; return next;
+
+  select count(*), string_agg(coalesce(stg_notion.p_text(p.properties, 'Full Name'), p.page_id) || coalesce(' (' || s.note || ')', ''), ', ')
+    into a, d
+  from stg_notion.page_skip s join stg_notion.pages p on p.page_id = s.page_id and p.source = s.source
+  where s.source = 'person';
+  pemeriksaan := 'Personel dilewati (keputusan)'; notion := a; aplikasi := null;
+  status := 'INFO'; rincian := d; return next;
+
+  select count(*), string_agg(coalesce(stg_notion.p_text(f.properties, 'Full Name'), m.from_notion_id) || ' -> ' || coalesce(stg_notion.p_text(t.properties, 'Full Name'), m.into_notion_id), ', ')
+    into a, d
+  from stg_notion.person_merge m
+  left join stg_notion.pages f on f.page_id = m.from_notion_id and f.source = 'person'
+  left join stg_notion.pages t on t.page_id = m.into_notion_id and t.source = 'person';
+  pemeriksaan := 'Personel digabung (keputusan)'; notion := a; aplikasi := null;
+  status := 'INFO'; rincian := d; return next;
+end $$;
+
+
 
 create or replace function stg_notion.validation_report_work()
 returns table (pemeriksaan text, notion integer, aplikasi integer, status text, rincian text)
@@ -496,7 +589,9 @@ begin
   for pemeriksaan, notion, status, rincian in
     select 'Catatan transform: ' || i.entity, count(*)::int, max(i.severity),
            string_agg(coalesce(i.page_id, '-') || ' ' || i.issue, '; ' order by i.id)
-    from stg_notion.issues i group by i.entity
+    from stg_notion.issues i
+    where i.run_id = (select max(r.id) from stg_notion.runs r where r.step = 'transform')
+    group by i.entity
   loop
     aplikasi := null; return next;
   end loop;

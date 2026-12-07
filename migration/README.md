@@ -47,6 +47,7 @@ SUPABASE_DB_URL=... node migrate.mjs transform
 - Data manajemen (di Notion bernama MANTEL, singkatan Management TEL) digabung ke data utama dengan nama umum karena fiturnya dipakai semua unit: Management Notes dan Management Task.
 - Management Notes (`visibility = 'management'`, `source = 'notion_management'`) hanya bisa dilihat Department Head dan Division Head pada unit terkait. Data hasil migrasi memakai unit TEL.
 - Assignee di Management Task adalah Department Head, bukan PM.
+- Transform tidak pernah menghapus data di aplikasi. Anggota project yang sudah tidak ada di Notion tetap tersimpan dan muncul di laporan sebagai `Catatan transform: project_member` untuk dihapus manual bila perlu. Catatan transform disimpan per run; laporan hanya membaca run terakhir.
 
 ## Keputusan manual sebelum transform
 
