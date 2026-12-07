@@ -9,13 +9,13 @@ Transform bisa diulang kapan saja. Data yang sudah ada dicocokkan lewat `notion_
 | Data Notion | Tabel aplikasi | Status |
 | --- | --- | --- |
 | Person | `personnel`, `org_units`, `unit_assignments`, `notion_person_map` | siap, rehearsal di ac-dev 8 Des 2026: 80 personel, 25 unit, semua cocok |
-| Customers, Category | `customers`, `categories` | berikutnya |
-| Project | `work_items`, `work_item_members` | berikutnya |
-| Task | `tasks`, `task_dependencies` | berikutnya |
+| Customers, Category | `customers`, `categories`, `assets` (dari REG/MSN/ESN) | transform siap |
+| Project | `work_items`, `work_item_members`, `work_item_finance` | transform siap |
+| Task | `tasks`, `task_dependencies` | transform siap |
 | Time Log | `time_logs` | berikutnya |
 | Milestone, Check List, Internal Findings, PICA, Billing, Activity Progress | tabel masing-masing | berikutnya |
 | Notes, Management Notes, Library, Ideas | `notes`, `note_links`, `library_items`, `ideas` | berikutnya |
-| Management Task | `work_items` (rutin) dan `tasks` | berikutnya |
+| Management Task | `work_items` (rutin) dan `tasks` | transform siap |
 
 Semua 17 data source sudah ikut diekspor dan dimuat ke staging (`sources.json`), walaupun transform-nya belum ada.
 

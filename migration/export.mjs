@@ -42,9 +42,12 @@ export function makeClient(token, fetchImpl = fetch, sleep = (ms) => new Promise
   return { call };
 }
 
-// Relasi dan people yang panjang dipotong di respons query; ambil sisanya per properti.
-async function completeProperties(client, page) {
+// Relasi dan people yang panjang dipotong di respons query (25 item pertama).
+// Hanya properti yang dipakai transform (daftar `complete` di sources.json) yang dilengkapi,
+// supaya relasi balik yang besar (misalnya Task Time Log) tidak memakan ribuan panggilan API.
+async function completeProperties(client, page, complete) {
   for (const [name, prop] of Object.entries(page.properties)) {
+    if (!complete.includes(name)) continue;
     if (!(prop.has_more && (prop.type === 'relation' || prop.type === 'people'))) continue;
     const items = [];
     let cursor;
@@ -59,14 +62,14 @@ async function completeProperties(client, page) {
   return page;
 }
 
-export async function exportSource(client, dataSourceId, onPage) {
+export async function exportSource(client, dataSourceId, onPage, complete = []) {
   let cursor;
   let count = 0;
   do {
     const body = { page_size: 100, ...(cursor ? { start_cursor: cursor } : {}) };
     const data = await client.call('POST', `/data_sources/${dataSourceId}/query`, body);
     for (const page of data.results) {
-      await completeProperties(client, page);
+      await completeProperties(client, page, complete);
       onPage({
         id: page.id,
         created_time: page.created_time,
@@ -92,10 +95,10 @@ async function main() {
   const client = makeClient(token);
   const summary = {};
 
-  for (const [name, id] of Object.entries(sources)) {
+  for (const [name, { id, complete }] of Object.entries(sources)) {
     const file = path.join(outDir, `${name}.jsonl`);
     const out = fs.createWriteStream(file);
-    const n = await exportSource(client, id, (page) => out.write(JSON.stringify(page) + '\n'));
+    const n = await exportSource(client, id, (page) => out.write(JSON.stringify(page) + '\n'), complete);
     await new Promise((r) => out.end(r));
     summary[name] = n;
     console.log(`${name.padEnd(18)} ${String(n).padStart(6)} halaman`);

@@ -1,19 +1,77 @@
 {
-  "person": "960b0f69-1d3c-4072-86ba-b79982ef8c9b",
-  "project": "f9a53d32-ed58-4883-85c0-73f2ba72b402",
-  "task": "22c097f7-de5e-4d74-b9c5-2a6f9aaa482b",
-  "time_log": "dc770859-3ccf-4317-84db-e50ece998ca0",
-  "category": "737c0ad3-024e-425b-92e6-c0bc7508a53c",
-  "customer": "6871c6c8-d1bd-4167-bfad-5974862b247b",
-  "pica": "901a2b8a-59a6-4d7e-b03d-e64629163338",
-  "notes": "1919d5ae-202a-41ed-b3fd-a3edcafd8bfe",
-  "management_notes": "cd388303-ed49-4e51-97c0-8df72d9b5533",
-  "management_assignment": "09d02bfb-6006-4b53-9e52-635b19824489",
-  "checklist": "ef3931a6-b3cd-4012-a6e8-98db96a75e28",
-  "internal_finding": "25d37c0a-5c48-8075-ae13-000b362bd721",
-  "milestone": "ff730256-3ecc-48a3-a1bd-693ef1e199c8",
-  "library": "333876a9-6ae2-4eec-ad05-37a33276381f",
-  "billing": "24e37c0a-5c48-8099-9221-000bedf866f3",
-  "activity_progress": "28b37c0a-5c48-8093-a448-000bb48df6bc",
-  "idea": "8bb741b9-0e60-42ec-8454-15bbc9b340aa"
+  "person": {
+    "id": "960b0f69-1d3c-4072-86ba-b79982ef8c9b",
+    "complete": []
+  },
+  "project": {
+    "id": "f9a53d32-ed58-4883-85c0-73f2ba72b402",
+    "complete": [
+      "Members - Project"
+    ]
+  },
+  "task": {
+    "id": "22c097f7-de5e-4d74-b9c5-2a6f9aaa482b",
+    "complete": [
+      "Blocked by",
+      "Blocking"
+    ]
+  },
+  "time_log": {
+    "id": "dc770859-3ccf-4317-84db-e50ece998ca0",
+    "complete": []
+  },
+  "category": {
+    "id": "737c0ad3-024e-425b-92e6-c0bc7508a53c",
+    "complete": []
+  },
+  "customer": {
+    "id": "6871c6c8-d1bd-4167-bfad-5974862b247b",
+    "complete": []
+  },
+  "pica": {
+    "id": "901a2b8a-59a6-4d7e-b03d-e64629163338",
+    "complete": []
+  },
+  "notes": {
+    "id": "1919d5ae-202a-41ed-b3fd-a3edcafd8bfe",
+    "complete": []
+  },
+  "management_notes": {
+    "id": "cd388303-ed49-4e51-97c0-8df72d9b5533",
+    "complete": []
+  },
+  "management_assignment": {
+    "id": "09d02bfb-6006-4b53-9e52-635b19824489",
+    "complete": [
+      "Sub-task"
+    ]
+  },
+  "checklist": {
+    "id": "ef3931a6-b3cd-4012-a6e8-98db96a75e28",
+    "complete": []
+  },
+  "internal_finding": {
+    "id": "25d37c0a-5c48-8075-ae13-000b362bd721",
+    "complete": []
+  },
+  "milestone": {
+    "id": "ff730256-3ecc-48a3-a1bd-693ef1e199c8",
+    "complete": []
+  },
+  "library": {
+    "id": "333876a9-6ae2-4eec-ad05-37a33276381f",
+    "complete": []
+  },
+  "billing": {
+    "id": "24e37c0a-5c48-8099-9221-000bedf866f3",
+    "complete": []
+  },
+  "activity_progress": {
+    "id": "28b37c0a-5c48-8093-a448-000bb48df6bc",
+    "complete": []
+  },
+  "idea": {
+    "id": "8bb741b9-0e60-42ec-8454-15bbc9b340aa",
+    "complete": []
+  }
 }

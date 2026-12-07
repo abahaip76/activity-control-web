@@ -67,6 +67,7 @@ insert into tasks(id, work_item_id, name, pic_id, weight) values
  ('${T.a2}','${WI.A}','AD/SB review','${pid('pmA')}',1),
  ('${T.c1}','${WI.C}','Task C',null,1);
 insert into billings(work_item_id, description) values ('${WI.A}','Billing A');
+insert into work_item_finance(work_item_id, estimated_revenue, mh_rate) values ('${WI.A}', 15000, 45);
 insert into pica(id, problem_description) values ('d0000000-0000-0000-0000-000000000001','PICA terkait A');
 insert into pica_work_items values ('d0000000-0000-0000-0000-000000000001','${WI.A}');
 delete from notification_outbox;
@@ -206,6 +207,12 @@ ok((await as('dh2', `insert into billings(work_item_id, description) values ('${
 ok(denied(await as('dh2', `insert into billings(work_item_id, description) values ('${WI.D}','Billing D')`)), 'Dept Head TEL-2 tidak bisa menambah billing project TEL-1');
 ok(denied(await as('dh2', `insert into billings(description) values ('Tanpa project')`)), 'Billing tanpa project tidak bisa dibuat dari aplikasi');
 ok((await as('dvTEL', `update billings set status='Billed' where work_item_id='${WI.A}'`)).count === 2, 'Division Head mengubah status billing');
+ok((await as('dh2', `select * from work_item_finance`)).rows.length === 1, 'Dept Head TEL-2 membaca keuangan Project A');
+ok((await as('pmA', `select * from work_item_finance`)).rows.length === 0, 'PM tidak membaca keuangan project (estimated revenue, MH rate)');
+ok((await as('memA', `select * from work_item_finance`)).rows.length === 0, 'Anggota tidak membaca keuangan project');
+ok((await as('gh', `select * from work_item_finance`)).rows.length === 0, 'Group Head tidak membaca keuangan project');
+ok(denied(await as('pmA', `update work_item_finance set mh_rate=1 where work_item_id='${WI.A}'`)), 'PM tidak bisa mengubah keuangan project');
+ok((await as('dvTEL', `update work_item_finance set billing_status='Billed' where work_item_id='${WI.A}'`)).count === 1, 'Division Head mengubah status billing project');
 ok((await as('memA', `select * from pica`)).rows.length === 1, 'Member A membaca PICA yang tertaut ke Project A');
 ok((await as('dh1', `select * from pica`)).rows.length === 1, 'Head membaca semua PICA');
 ok((await as('x', `select * from pica`)).rows.length === 0, 'Personel tanpa akses tidak membaca PICA');
