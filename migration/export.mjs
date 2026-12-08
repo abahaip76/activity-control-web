@@ -20,15 +20,23 @@ export function makeClient(token, fetchImpl = fetch, sleep = (ms) => new Promise
       const wait = last + MIN_INTERVAL_MS - Date.now();
       if (wait > 0) await sleep(wait);
       last = Date.now();
-      const res = await fetchImpl(`${API}${url}`, {
-        method,
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Notion-Version': VERSION,
-          'Content-Type': 'application/json',
-        },
-        body: body ? JSON.stringify(body) : undefined,
-      });
+      let res;
+      try {
+        res = await fetchImpl(`${API}${url}`, {
+          method,
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Notion-Version': VERSION,
+            'Content-Type': 'application/json',
+          },
+          body: body ? JSON.stringify(body) : undefined,
+        });
+      } catch (e) {
+        // Koneksi putus sesaat: coba lagi seperti respons 5xx
+        if (attempt >= 6) throw new Error(`Koneksi ke Notion gagal setelah ${attempt} percobaan: ${e.message} (${url})`);
+        await sleep(2 ** attempt * 1000);
+        continue;
+      }
       if (res.status === 429 || res.status >= 500) {
         if (attempt >= 6) throw new Error(`Notion ${res.status} setelah ${attempt} percobaan: ${url}`);
         const retry = Number(res.headers.get('retry-after')) || 2 ** attempt;

@@ -26,6 +26,7 @@ console.log('# Ekspor');
     if (url.endsWith('/query')) {
       const body = JSON.parse(opts.body);
       if (!body.start_cursor && !calls.some((c) => c === 'RATE')) { calls.push('RATE'); return json({}, 429, { 'retry-after': '0' }); }
+      if (body.start_cursor && !calls.some((c) => c === 'PUTUS')) { calls.push('PUTUS'); throw new TypeError('fetch failed'); }
       return body.start_cursor
         ? json({ results: pages(['p3']), has_more: false })
         : json({ results: pages(['p1', 'p2']), has_more: true, next_cursor: 'c2' });
@@ -43,6 +44,7 @@ console.log('# Ekspor');
   ok(n === 3 && out.map((p) => p.id).join() === 'p1,p2,p3', 'Semua halaman terambil lintas halaman hasil');
   ok(out[1].properties.Task.relation.map((r) => r.id).join() === 't1,t2,t3', 'Relasi panjang dilengkapi dari endpoint properti');
   ok(calls.includes('RATE'), 'Respons 429 dicoba ulang');
+  ok(calls.includes('PUTUS'), 'Koneksi putus sesaat dicoba ulang');
 }
 
 // ---------------- Transform di PGlite ----------------
