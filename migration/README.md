@@ -66,3 +66,15 @@ Aturan kode unit: kode bertanda hubung (TEL-2) jadi department di bawah TEL, kod
 ## Uji
 
 `tests/migration.test.mjs` menguji ekspor dengan API Notion tiruan (paging, relasi panjang, batas 429) dan transform personel/unit di PGlite, termasuk pengulangan dan penggabungan.
+
+## Rehearsal pertama dengan data asli (8 Des 2026, ac-dev)
+
+Ekspor 17 sumber (11.481 halaman), muat, dan transform berhasil. Semua jumlah cocok kecuali:
+
+- Time log 4.328 di Notion, 4.198 masuk. 112 log berdurasi nol (jam mulai sama dengan jam selesai), 13 tanpa task dan project, 2 masih Running, 1 terbalik, 1 tanpa jam mulai, 1 tanpa orang.
+- Activity Progress 294, masuk 288. Enam tidak punya project.
+- 17 project punya Actual Start setelah Actual End. Actual Start dikosongkan, Actual End dipertahankan.
+- 33 project punya progress berbeda dari angka Notion. Perlu dicek cara Notion menghitungnya.
+- Phase-Out PK-GLE: 889 task di Notion, 887 di aplikasi.
+- 206 task punya PIC yang tidak ikut migrasi (personel yang dilewati), 88 task tanpa project, 12 project tanpa PM.
+- Tidak ada Check List yang terdeteksi sebagai template; 3.140 baris semuanya item project.

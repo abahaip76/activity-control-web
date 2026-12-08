@@ -186,6 +186,7 @@ await page('project', 'p-1', {
 await page('project', 'p-2', {
   'Project Name': T('Tanpa PM'), 'Project Status': ST('Status Aneh'), 'Progress Type': S('Manual'),
   '% Progress (Manual)': N(1.4), 'Billing Status': ST('Billed'), 'Number of Tasks': RU(1), Progress: F(1),
+  'Actual Start Date': D('2024-12-16'), 'Actual End Date': D('2024-08-29'),
 }, 'u-viona');
 await page('task', 't-1', { 'Task Name': T('Records review'), 'Project Relation': REL('p-1'), 'Task Status': ST('Done'),
   Priority: S('Urgent !!'), 'PIC _Task': REL('n-yudi'), 'Task Date': D('2025-05-05'), 'Task Weight': N(2), 'Task Progress': N(1),
@@ -378,6 +379,9 @@ ok(rep.find((r) => r.pemeriksaan === 'Personel dilewati (keputusan)')?.rincian?.
 ok(rep.find((r) => r.pemeriksaan === 'Personel digabung (keputusan)')?.rincian?.includes('Fauzan -> M Fauzan Hernowo'), 'Daftar penggabungan ikut dilaporkan');
 for (const k of ['Customer', 'Kategori', 'Project', 'Anggota project', 'Task', 'Management Task']) ok(st[k] === 'OK', `Laporan: ${k} cocok`, st[k]);
 ok(st['Jumlah task per project beda'] === 'CEK', 'Laporan: beda jumlah task per project terdeteksi (p-2: Notion 1, app 3)');
+const rev = (await db.query(`select actual_start, actual_end from work_items where notion_id='p-2'`)).rows[0];
+ok(rev.actual_start === null && new Date(rev.actual_end).toISOString().startsWith('2024-08-29'), 'Actual Start setelah Actual End: Start dikosongkan, End dipertahankan');
+ok(st['Catatan transform: project_actual_date'] === 'CEK', 'Tanggal aktual terbalik dicatat di laporan');
 ok(st['Progress project beda dari Notion'] === 'OK', 'Laporan: progress p-1 cocok dengan Notion (62,5%) dan p-2 manual 100%');
 for (const k of ['Milestone', 'Billing', 'Check List (template)', 'Check List (item project)', 'Internal Findings', 'PICA', 'Notes', 'Management Notes', 'Library', 'Ideas'])
   ok(st[k] === 'OK', `Laporan: ${k} cocok`, st[k]);

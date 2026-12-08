@@ -28,6 +28,7 @@ supabase/
     20261207231630_work_item_finance.sql      keuangan project dipisah, hanya untuk Dept/Div Head
     20261208000029_staging_notion_tahap2.sql  transform customer, kategori, project, task, Management Task
     20261208001040_staging_notion_tahap3.sql  transform time log, milestone, billing, check list, findings, PICA, notes, library, ideas
+    20261208025706_staging_notion_rehearsal_fix.sql  Actual Start yang jatuh setelah Actual End dikosongkan dan dicatat
   seed/
     master_admin.sql                          Master Admin pertama
     heads.sql                                 Head TEL dan TED (setelah transform personel)
