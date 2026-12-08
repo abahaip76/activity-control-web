@@ -513,8 +513,6 @@ begin
   status := 'INFO'; rincian := d; return next;
 end $$;
 
-
-
 create or replace function stg_notion.validation_report_work()
 returns table (pemeriksaan text, notion integer, aplikasi integer, status text, rincian text)
 language plpgsql stable set search_path = '' as $$

@@ -26,7 +26,7 @@ supabase/
     20261207225312_management_naming.sql      nama umum menggantikan MANTEL
     20261207225533_management_english_terms.sql istilah Inggris: Management Notes, Management Task
     20261207231630_work_item_finance.sql      keuangan project dipisah, hanya untuk Dept/Div Head
-    staging_notion_tahap2.sql                 transform customer, kategori, project, task, Management Task (belum terpasang di ac-dev)
+    20261208000029_staging_notion_tahap2.sql  transform customer, kategori, project, task, Management Task
   seed/
     master_admin.sql                          Master Admin pertama
     heads.sql                                 Head TEL dan TED (setelah transform personel)
