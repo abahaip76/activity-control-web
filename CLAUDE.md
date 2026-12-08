@@ -37,7 +37,7 @@ Jalankan semua uji: `cd tests && npm install && npm test`. Uji wajib lulus sebel
 - Semua waktu `timestamptz` UTC, ditampilkan Asia/Jakarta. Tanggal Notion tanpa jam dibaca sebagai tanggal Jakarta.
 - RLS aktif di semua tabel. Fungsi bantu akses ada di schema `private` (security definer, `search_path = ''`). Di policy pakai pola `x = any ((select private.fn())::uuid[])`.
 - Login baru memberi akses bila email akun sama dengan `personnel.office_email`. 78 dari 80 personel belum punya email kantor; Abah akan mengirim daftarnya.
-- Tipe progress work item (`v_work_item_progress`): `weighted` (bobot x % progress task), `status` (porsi bobot task Done, bobot kosong dihitung 1; dipakai project yang di Notion Progress Type-nya kosong), `manual`.
+- Tipe progress work item (`v_work_item_progress`): `weighted` (bobot x % progress task; task tanpa bobot tidak ikut dihitung), `status` (porsi bobot task Done, bobot kosong dihitung 1; dipakai project yang di Notion Progress Type-nya kosong), `manual`.
 - Management Notes (`notes.visibility = 'management'`) hanya untuk Department Head dan Division Head. Keuangan project (`work_item_finance`) dan billing juga hanya untuk mereka.
 - Selama migrasi data, `app.migration = 'on'` mematikan notifikasi dan audit. Penyimpangan guard untuk koreksi dan review memakai `app.correction` dan `app.review`.
 - Lampiran: `attachments` menunjuk ke file di bucket `attachments` (`storage_path`) atau ke tautan luar (`external_url`). File hanya bisa dibaca oleh yang boleh membaca record induknya.
@@ -47,7 +47,7 @@ Jalankan semua uji: `cd tests && npm install && npm test`. Uji wajib lulus sebel
 1. Tulis file SQL tanpa nomor versi, uji dengan `npm test` (uji memuat semua file di `supabase/migrations` urut nama).
 2. Pasang ke ac-dev. Setelah terpasang, ganti nama file dengan versi dari `supabase_migrations.schema_migrations`, lalu catat di `README.md`.
 3. Hindari `delete`, `drop` dan `truncate` di migrasi dan fungsi transform bila ada cara lain; transform harus aman diulang (upsert lewat `notion_id`) dan tidak menghapus data aplikasi.
-4. Commit dan push ke `main` di `abahaip76/activity-control-web`.
+4. Commit dan push ke branch kerja (`claude/...` untuk sesi Claude Code), lalu buka PR ke `main` di `abahaip76/activity-control-web`.
 
 ## Migrasi Notion
 
