@@ -7,7 +7,9 @@ import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
 import MyTasksPage from './pages/MyTasksPage'
 import NotLinkedPage from './pages/NotLinkedPage'
+import ProjectDetailPage from './pages/ProjectDetailPage'
 import ProjectListPage from './pages/ProjectListPage'
+import TaskDetailPage from './pages/TaskDetailPage'
 
 export default function App() {
   const { loading, session, me } = useAuth()
@@ -22,8 +24,8 @@ export default function App() {
           <Route index element={<HomePage />} />
           <Route path="my-tasks" element={<MyTasksPage />} />
           <Route path="projects" element={<ProjectListPage />} />
-          <Route path="projects/:id" element={<ComingSoon title="Project" />} />
-          <Route path="tasks/:id" element={<ComingSoon title="Task" />} />
+          <Route path="projects/:id" element={<ProjectDetailPage />} />
+          <Route path="tasks/:id" element={<TaskDetailPage />} />
           <Route path="requests" element={<ComingSoon title="Requests & Time" />} />
           <Route path="personnel" element={<ComingSoon title="Personnel" />} />
           <Route path="division" element={<ComingSoon title="Division" />} />

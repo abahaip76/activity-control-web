@@ -24,9 +24,9 @@ export function Card({ title, children, className = '' }: { title?: string; chil
 
 export function Stat({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="rounded-2xl bg-surface border border-line p-4">
+    <div className="rounded-2xl bg-surface border border-line p-3 sm:p-4 min-w-0">
       <p className="text-xs text-muted">{label}</p>
-      <p className="text-2xl font-semibold tabular-nums mt-1">{value}</p>
+      <p className="text-base sm:text-2xl font-semibold tabular-nums mt-1">{value}</p>
     </div>
   )
 }
@@ -36,7 +36,8 @@ export function Loading() {
 }
 
 export function ErrorNote({ error }: { error: unknown }) {
-  const msg = error instanceof Error ? error.message : String(error)
+  // Error dari Supabase berupa objek biasa dengan properti message, bukan instance Error.
+  const msg = error && typeof error === 'object' && 'message' in error ? String((error as { message: unknown }).message) : String(error)
   return <p role="alert" className="text-sm text-danger">Could not load data: {msg}</p>
 }
 

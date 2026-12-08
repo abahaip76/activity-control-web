@@ -70,7 +70,7 @@ export default function Layout() {
         </div>
       </aside>
 
-      <main className="flex-1 min-w-0 p-4 md:p-8">
+      <main className="flex-1 min-w-0 p-4 md:p-8 overflow-x-hidden">
         <Outlet />
       </main>
     </div>
