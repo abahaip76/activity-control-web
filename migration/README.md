@@ -80,3 +80,4 @@ Ekspor 17 sumber (11.481 halaman), muat, dan transform berhasil. Semua jumlah co
 - Tidak ada Check List yang terdeteksi sebagai template; 3.140 baris semuanya item project.
 - Isi halaman: 257 halaman Notes, Management Notes dan Library yang berisi ikut sebagai markdown. Satu blok AI Notion tidak bisa dibaca lewat API dan ditandai di teksnya.
 - Lampiran: 430 file (393,6 MB, terbesar 30 MB) dan 209 tautan luar. File diunggah ke bucket privat `attachments` saat ekspor bila secret `SUPABASE_SERVICE_ROLE_KEY` diisi; tanpa secret itu lampiran hanya dicatat.
+- Unggah lampiran (8 Des 2026, ac-dev): 430 file (393,6 MB) masuk bucket `attachments`, 207 tautan luar tercatat, total 637 baris di `attachments`. Penanda lampiran di isi halaman sudah diganti menjadi "lihat lampiran".
