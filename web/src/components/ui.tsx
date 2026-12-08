@@ -74,6 +74,7 @@ const statusTone: Record<string, string> = {
   'Waiting': 'bg-[#fbf1d6] text-[#a37c12]', 'Waiting Customer Feedback': 'bg-[#fbf1d6] text-[#a37c12]', 'Idle': 'bg-[#fbf1d6] text-[#a37c12]',
   'Billing In Progress': 'bg-[#e4ecfc] text-sky', 'Re-Open': 'bg-[#fde9df] text-coral',
   'Open': 'bg-[#fde9df] text-coral',
+  'Approved': 'bg-[#e2f4ea] text-ok', 'Submitted': 'bg-[#fbf1d6] text-[#a37c12]', 'Returned': 'bg-[#fde9df] text-coral', 'Rejected': 'bg-[#fde4e5] text-danger',
   'Canceled': 'bg-[#f1eff3] text-muted', 'Cancel': 'bg-[#f1eff3] text-muted',
 }
 

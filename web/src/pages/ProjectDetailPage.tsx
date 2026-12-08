@@ -3,7 +3,9 @@ import { useState } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { isHead, useAuth } from '../auth/AuthProvider'
 import Attachments from '../components/Attachments'
+import NewTaskForm from '../components/NewTaskForm'
 import TimeLogTable from '../components/TimeLogTable'
 import TimeStats from '../components/TimeStats'
 import { Card, Empty, ErrorNote, Loading, PageHeader, ProgressBar, StatusBadge, DueChip } from '../components/ui'
@@ -74,7 +76,7 @@ export default function ProjectDetailPage() {
           </Card>
         </div>
       )}
-      {tab === 'Tasks' && <TasksTab id={id} />}
+      {tab === 'Tasks' && <TasksTab id={id} pmId={w.pm_id} />}
       {tab === 'Time Log' && <Card><TimeLogTable workItemId={id} /></Card>}
       {tab === 'Activity Progress' && <ProgressTab id={id} />}
       {tab === 'Checklist' && <ChecklistTab id={id} />}
@@ -86,7 +88,11 @@ export default function ProjectDetailPage() {
   )
 }
 
-function TasksTab({ id }: { id: string }) {
+function TasksTab({ id, pmId }: { id: string; pmId: string | null }) {
+  const { me, roles } = useAuth()
+  const [adding, setAdding] = useState(false)
+  // Perkiraan di sisi tampilan saja; hak sebenarnya diperiksa database.
+  const manager = pmId === me?.id || isHead(roles)
   const q = useQuery({
     queryKey: ['wi-tasks', id],
     queryFn: async () => {
@@ -99,9 +105,13 @@ function TasksTab({ id }: { id: string }) {
   })
   if (q.isLoading) return <Loading />
   if (q.error) return <ErrorNote error={q.error} />
-  if (!q.data?.length) return <Card><Empty>No tasks.</Empty></Card>
+  const action = !adding && (
+    <button onClick={() => setAdding(true)} className="btn-primary">{manager ? '+ New task' : '+ Propose task'}</button>
+  )
   return (
-    <Card>
+    <Card title={`${q.data?.length ?? 0} tasks`} action={action}>
+      {adding && <div className="mb-6"><NewTaskForm workItemId={id} direct={manager} onDone={() => setAdding(false)} /></div>}
+      {!q.data?.length ? <Empty>No tasks.</Empty> : (
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="text-left text-muted"><tr><th className="py-2 pr-3 font-medium">Task</th><th className="pr-3 font-medium">PIC</th><th className="pr-3 font-medium">Status</th><th className="pr-3 font-medium">Progress</th><th className="pr-3 font-medium">Weight</th><th className="font-medium">Due</th></tr></thead>
@@ -119,6 +129,7 @@ function TasksTab({ id }: { id: string }) {
           </tbody>
         </table>
       </div>
+      )}
     </Card>
   )
 }
