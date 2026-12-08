@@ -8,7 +8,7 @@ Acuan rancangan diambil dari repo `activity-control-powerapps`: `Rancangan-UX-Ac
 
 - Laptop perangkat utama. Di HP, yang harus nyaman adalah Task saya, timer, dan update progress.
 - Label layar memakai bahasa Inggris sederhana seperti di mockup: Home, Division, Department, Project, Personnel, My Tasks.
-- Navigasi: sidebar kiri di desktop, menu ringkas di HP (menunggu pilihan Abah).
+- Navigasi: sidebar kiri di desktop, menu ringkas di HP.
 - Tombol dan menu hanya muncul bila peran pengguna boleh memakainya. Aturan sebenarnya tetap ditegakkan database (`docs/akses-per-peran.md`).
 - Waktu tampil dalam zona Asia/Jakarta. Durasi kerja ditulis HH:MM:SS dan boleh lebih dari 24 jam.
 
@@ -16,7 +16,7 @@ Acuan rancangan diambil dari repo `activity-control-powerapps`: `Rancangan-UX-Ac
 
 | Layar | Isi | Sumber data |
 | --- | --- | --- |
-| Login | Masuk dengan email kantor (cara masuk menunggu pertanyaan 4). Email yang belum terdaftar melihat pesan "akun belum terhubung, hubungi admin". | Supabase Auth, `personnel.office_email` |
+| Login | Masuk dengan email kantor (tautan atau kode lewat email, SMTP domain activity-control.web.id). Email yang belum terdaftar melihat pesan "akun belum terhubung, hubungi admin". | Supabase Auth, `personnel.office_email` |
 | Home | Task saya yang aktif dan terlambat, timer yang sedang berjalan, project yang saya ikuti, usulan task yang menunggu persetujuan saya. | `tasks`, `time_logs`, `work_item_members`, `task_requests` |
 | My Tasks | Daftar task milik saya dengan filter status dan project. Dari sini timer bisa dimulai. | `tasks`, `v_task_time` |
 | Project list | Tabel project dengan filter Category, Customer, Status, PIC, unit. Pencarian nama. | `work_items`, `v_work_item_progress`, `v_work_item_mh` |
@@ -37,9 +37,9 @@ Acuan rancangan diambil dari repo `activity-control-powerapps`: `Rancangan-UX-Ac
 - Library, Ideas, Internal Findings, Milestones.
 - Notifikasi email (menunggu domain dan SMTP).
 
-## Pertanyaan untuk Abah
+## Keputusan Abah, 8 Desember 2026
 
-1. Navigasi sidebar atau per unit.
-2. Apakah daftar "Layar untuk go live" sudah cukup, atau ada yang dari daftar "Menyusul" harus ada di hari pertama (misalnya Billing atau Pomodoro).
-3. Warna: mengikuti mockup Apple (biru, latar abu muda) atau mockup UX lama (hijau teal).
-4. Cara login. Tautan atau kode login lewat email butuh SMTP sendiri, karena SMTP bawaan Supabase hanya mengirim ke anggota tim project Supabase. Pilihannya: SMTP dari domain activity-control.web.id (misalnya Resend), atau login Microsoft kantor yang butuh pendaftaran aplikasi oleh IT GMF.
+1. Navigasi sidebar kiri.
+2. Daftar "Menyusul setelah go live" tetap menyusul.
+3. Gaya visual: Abah akan mengirim tautan inspirasi desain. Sampai itu datang, warna dan font dibuat netral lewat variabel tema supaya mudah diganti.
+4. Login lewat email memakai SMTP dari domain activity-control.web.id.
