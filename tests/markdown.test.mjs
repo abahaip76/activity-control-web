@@ -1,5 +1,6 @@
 // Uji konversi isi halaman Notion ke markdown, memakai klien Notion tiruan.
 import { pageMarkdown, richText } from '../migration/notion-markdown.mjs';
+import { propertyFiles, fileSize } from '../migration/export.mjs';
 
 let pass = 0, fail = 0;
 function ok(cond, name, detail) {
@@ -99,6 +100,22 @@ ok(withAi.md.includes('[Isi blok ai_block tidak bisa dibaca dari Notion]') && wi
 const empty = await pageMarkdown({ async call() { return { results: [], has_more: false }; } }, 'x');
 ok(empty.md === null, 'Halaman kosong menjadi null');
 ok(richText([rt('x', { bold: true, italic: true })]) === '***x***', 'Tebal dan miring sekaligus');
+
+const { files } = await pageMarkdown(client, 'page');
+ok(files.length === 1 && files[0].name === 'foto hangar.png' && files[0].block_type === 'image', 'Lampiran di isi halaman tercatat', JSON.stringify(files));
+
+console.log('\n# Daftar lampiran');
+const pf = propertyFiles({ properties: {
+  'Files ': { type: 'files', files: [{ name: 'LA.pdf', type: 'file', file: { url: 'https://s3/x' } }, { name: 'drive', type: 'external', external: { url: 'https://drive/y' } }] },
+  Title: { type: 'title', title: [] },
+} });
+ok(pf.length === 2 && pf[0].property === 'Files ' && pf[0].kind === 'file' && pf[1].url === 'https://drive/y', 'File dan tautan luar di properti files tercatat');
+const fakeFetch = async (url, opt) => ({
+  headers: new Map([['content-range', opt.headers.Range === 'bytes=0-0' ? 'bytes 0-0/123456' : null]]),
+  body: { cancel: async () => {} },
+});
+ok(await fileSize('https://s3/x', fakeFetch) === 123456, 'Ukuran file dibaca dari Content-Range');
+ok(await fileSize('https://s3/x', async () => { throw new Error('putus'); }) === null, 'Gagal membaca ukuran tidak menghentikan ekspor');
 
 console.log(`\n${pass} lulus, ${fail} gagal`);
 if (fail) process.exit(1);

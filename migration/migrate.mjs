@@ -35,6 +35,21 @@ async function load(client, dir) {
     }
     console.log(`${source.padEnd(18)} ${String(lines.length).padStart(6)} baris`);
   }
+  const filesPath = path.join(dir, 'files.ndjson');
+  if (fs.existsSync(filesPath)) {
+    const lines = fs.readFileSync(filesPath, 'utf8').split('\n').filter(Boolean);
+    await client.query('delete from stg_notion.files');
+    for (let i = 0; i < lines.length; i += BATCH) {
+      await client.query(
+        `insert into stg_notion.files (source, page_id, property, block_id, block_type, name, kind, url, size_bytes)
+         select f->>'source', f->>'page_id', f->>'property', f->>'block_id', f->>'block_type', f->>'name',
+                f->>'kind', f->>'url', (f->>'size_bytes')::bigint
+         from jsonb_array_elements($1::jsonb) f`,
+        [`[${lines.slice(i, i + BATCH).join(',')}]`]
+      );
+    }
+    console.log(`${'lampiran'.padEnd(18)} ${String(lines.length).padStart(6)} baris`);
+  }
   await client.query(`insert into stg_notion.runs (step, note) values ('load', $1)`, [dir]);
   await client.query('commit');
 }

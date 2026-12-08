@@ -63,7 +63,32 @@ async function completeProperties(client, page, complete) {
   return page;
 }
 
-export async function exportSource(client, dataSourceId, onPage, complete = [], withBody = false) {
+// Lampiran di properti bertipe files dan di isi halaman. URL file Notion kedaluwarsa dalam satu jam,
+// jadi ukurannya dicatat sekarang (permintaan Range satu byte) untuk menghitung kebutuhan Storage.
+export function propertyFiles(page) {
+  const out = [];
+  for (const [name, prop] of Object.entries(page.properties || {})) {
+    if (prop.type !== 'files') continue;
+    for (const f of prop.files || []) {
+      out.push({ property: name, name: f.name, kind: f.type, url: f.file?.url || f.external?.url || null });
+    }
+  }
+  return out;
+}
+
+export async function fileSize(url, fetchImpl = fetch) {
+  try {
+    const res = await fetchImpl(url, { headers: { Range: 'bytes=0-0' } });
+    const range = res.headers.get('content-range');
+    const total = range ? Number(range.split('/')[1]) : Number(res.headers.get('content-length'));
+    try { await res.body?.cancel(); } catch { /* abaikan */ }
+    return Number.isFinite(total) && total >= 0 ? total : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function exportSource(client, dataSourceId, onPage, complete = [], withBody = false, onFile = null) {
   let cursor;
   let count = 0;
   do {
@@ -72,6 +97,13 @@ export async function exportSource(client, dataSourceId, onPage, complete = [], 
     for (const page of data.results) {
       await completeProperties(client, page, complete);
       const content = withBody && !(page.archived || page.in_trash) ? await pageMarkdown(client, page.id) : null;
+      if (onFile && !(page.archived || page.in_trash)) {
+        const files = [...propertyFiles(page), ...(content?.files || []).map((f) => ({ ...f, property: null }))];
+        for (const f of files) {
+          const size = f.kind === 'file' && f.url ? await fileSize(f.url) : null;
+          onFile({ page_id: page.id, ...f, url: f.kind === 'external' ? f.url : null, size_bytes: size });
+        }
+      }
       onPage({
         id: page.id,
         created_time: page.created_time,
@@ -111,15 +143,18 @@ async function main() {
   }
   if (missing.length) throw new Error(`${missing.length} sumber belum bisa dibaca koneksi Notion: ${missing.join(', ')}`);
 
+  const fileOut = fs.createWriteStream(path.join(outDir, 'files.ndjson'));
   for (const [name, { id, complete, body }] of Object.entries(sources)) {
     const file = path.join(outDir, `${name}.jsonl`);
     const out = fs.createWriteStream(file);
-    const n = await exportSource(client, id, (page) => out.write(JSON.stringify(page) + '\n'), complete, Boolean(body));
+    const n = await exportSource(client, id, (page) => out.write(JSON.stringify(page) + '\n'), complete, Boolean(body),
+      (f) => { fileOut.write(JSON.stringify({ source: name, ...f }) + '\n'); });
     await new Promise((r) => out.end(r));
     summary[name] = n;
     console.log(`${name.padEnd(18)} ${String(n).padStart(6)} halaman`);
   }
 
+  await new Promise((r) => fileOut.end(r));
   fs.writeFileSync(path.join(outDir, 'summary.json'), JSON.stringify({ exported_at: new Date().toISOString(), counts: summary }, null, 2));
 }
 

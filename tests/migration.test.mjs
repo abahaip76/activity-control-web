@@ -328,6 +328,8 @@ await page('idea', 'i-1', { Idea: T('Dashboard OIL'), Status: ST('Executed'), Ta
 await db.query(`update stg_notion.pages set body_md = '## Agenda' || chr(10) || '- Kickoff', attachments = 2 where page_id = 'n-1'`);
 await db.query(`update stg_notion.pages set body_md = 'Rahasia manajemen' where page_id = 'mn-1'`);
 await db.query(`update stg_notion.pages set body_md = 'Ringkasan panduan' where page_id = 'lib-1'`);
+await db.query(`insert into stg_notion.files (source, page_id, name, kind, size_bytes) values
+  ('notes', 'n-1', 'notulen.pdf', 'file', 2097152), ('notes', 'n-1', 'drive', 'external', null)`);
 const run3 = (await db.query('select * from stg_notion.transform_all()')).rows;
 console.log('   ', run3.slice(-22).map((r) => `${r.step}=${r.affected}`).join(', '));
 const tl = Object.fromEntries((await db.query(`select l.notion_id, p.full_name who, t.notion_id task, w.notion_id wi, l.source,
@@ -400,6 +402,7 @@ ok(st['Progress project beda dari Notion'] === 'OK', 'Laporan: progress p-1 coco
 for (const k of ['Milestone', 'Billing', 'Check List (template)', 'Check List (item project)', 'Internal Findings', 'PICA', 'Notes', 'Management Notes', 'Library', 'Ideas'])
   ok(st[k] === 'OK', `Laporan: ${k} cocok`, st[k]);
 ok(st['Isi halaman Notes, Management Notes dan Library'] === 'OK' && st['Lampiran di isi halaman (belum dipindahkan)'] === 'INFO', 'Laporan: isi halaman cocok, lampiran tercatat');
+ok(st['Lampiran: notes'] === 'INFO' && st['Lampiran: total file di Notion'] === 'INFO', 'Laporan: lampiran per sumber dan total ukuran');
 ok(st['Time log'] === 'CEK' && st['Activity Progress'] === 'CEK', 'Laporan: time log dan Activity Progress yang tidak ikut terdeteksi');
 
 console.log(`\n${pass} lulus, ${fail} gagal`);

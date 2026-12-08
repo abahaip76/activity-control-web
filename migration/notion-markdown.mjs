@@ -119,6 +119,10 @@ async function render(client, blocks, indent, stats) {
       }
       case 'image': case 'file': case 'pdf': case 'video': case 'audio':
         stats.attachments++;
+        stats.files.push({
+          block_id: b.id, block_type: b.type, name: fileName(b),
+          kind: v.type, url: v.file?.url || v.external?.url || null,
+        });
         lines.push(`${pad}[${LABEL[b.type]}: ${fileName(b)} — lampiran belum dipindahkan]`);
         break;
       case 'bookmark': case 'embed': case 'link_preview': {
@@ -152,7 +156,7 @@ async function render(client, blocks, indent, stats) {
 }
 
 export async function pageMarkdown(client, pageId) {
-  const stats = { attachments: 0, unsupported: 0 };
+  const stats = { attachments: 0, unsupported: 0, files: [] };
   const lines = await render(client, await children(client, pageId), 0, stats);
   // Rapikan: buang baris kosong berlebih di awal, akhir, dan yang berurutan
   const md = lines.map((l) => (l.trim() ? l.replace(/\s+$/, '') : '')).join('\n').replace(/\n{3,}/g, '\n\n').trim();
