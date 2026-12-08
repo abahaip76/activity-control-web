@@ -10,6 +10,9 @@ interface NavItem { to: string; label: string; show?: boolean; count?: number }
 export default function Layout() {
   const { me, roles, signOut } = useAuth()
   const [open, setOpen] = useState(false)
+  // Desktop: sidebar bisa disembunyikan, pilihan disimpan di browser.
+  const [hidden, setHidden] = useState(() => localStorage.getItem('ac.sidebarHidden') === '1')
+  const toggleHidden = () => setHidden((v) => { localStorage.setItem('ac.sidebarHidden', v ? '0' : '1'); return !v })
   const admin = roles.includes('master_admin')
 
   // Jumlah task saya yang belum selesai, untuk badge menu.
@@ -107,13 +110,17 @@ export default function Layout() {
         <button onClick={() => setOpen((v) => !v)} aria-expanded={open} className="btn-secondary px-4 py-1.5">Menu</button>
       </header>
 
-      <aside className={(open ? 'flex' : 'hidden') + ' md:flex flex-col md:w-[260px] md:shrink-0 bg-sidebar md:rounded-[28px] md:h-[calc(100vh-24px)] md:sticky md:top-3 p-4 overflow-y-auto'}>
+      <aside className={(open ? 'flex' : 'hidden') + (hidden ? ' md:hidden' : ' md:flex') + ' flex-col md:w-[260px] md:shrink-0 bg-sidebar md:rounded-[28px] md:h-[calc(100vh-24px)] md:sticky md:top-3 p-4 overflow-y-auto'}>
         <div className="hidden md:flex items-center gap-3 mb-6 px-2 pt-1">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-2 to-brand text-sm font-extrabold text-white">AC</span>
-          <div>
+          <div className="flex-1 min-w-0">
             <p className="font-extrabold leading-tight">Activity Control</p>
             <p className="text-xs text-muted">Engineering Services</p>
           </div>
+          <button onClick={toggleHidden} title="Hide sidebar" aria-label="Hide sidebar"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-surface hover:text-ink">
+            <PanelIcon />
+          </button>
         </div>
         <div className="flex-1">{nav}</div>
         <div className="mt-6 flex items-center gap-3 rounded-2xl bg-surface/70 p-3">
@@ -126,8 +133,22 @@ export default function Layout() {
       </aside>
 
       <main className="flex-1 min-w-0 p-4 md:p-6 lg:p-8 overflow-x-hidden">
+        {hidden && (
+          <button onClick={toggleHidden} title="Show sidebar" aria-label="Show sidebar"
+            className="hidden md:inline-flex mb-4 h-9 w-9 items-center justify-center rounded-full bg-surface text-muted shadow-soft hover:text-ink">
+            <PanelIcon />
+          </button>
+        )}
         <Outlet />
       </main>
     </div>
+  )
+}
+
+function PanelIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+      <rect x="3" y="4" width="18" height="16" rx="4" /><path d="M9 4v16" />
+    </svg>
   )
 }
