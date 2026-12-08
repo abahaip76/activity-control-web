@@ -5,8 +5,9 @@ Pengganti workspace Notion "Activity Control" untuk TEL-2 GMF AeroAsia, dibangun
 ## Status
 
 - Fase 1 (fondasi): skema database terpasang di project Supabase `ac-dev` (paket gratis, region ap-southeast-1).
-- Migrasi Notion: tahap personel dan unit organisasi siap, entitas lain menyusul. Lihat `migration/README.md`.
 - Fase 2 (akses per peran): RLS, trigger penjaga, fungsi approval task dan koreksi waktu terpasang di `ac-dev`. Aturannya ada di `docs/akses-per-peran.md`.
+- Migrasi Notion: rehearsal dengan data asli selesai di `ac-dev`, termasuk isi halaman dan lampiran. Lihat `migration/README.md`.
+- Fase 3 (aplikasi web): berikutnya. Panduan kerja untuk Claude Code ada di `CLAUDE.md`.
 
 ## Struktur
 
@@ -55,6 +56,6 @@ Nama file migrasi mengikuti versi yang tercatat di `supabase_migrations.schema_m
 - Penugasan PM (work item) dan PIC (task) masuk ke `notification_outbox`. Pengiriman email ke `personnel.office_email` dikerjakan Edge Function terpisah.
 - Saat migrasi data dari Notion, jalankan `set app.migration = 'on'` agar trigger tidak mengirim notifikasi dan tidak menulis audit.
 - RLS aktif di semua tabel. Login hanya memberi akses kalau email akun cocok dengan `personnel.office_email`.
-- Progress work item dihitung di view `v_work_item_progress`: rata-rata berbobot semua task terkait, termasuk parent dan child. Task tanpa bobot tidak ikut pembagi.
+- Progress work item dihitung di view `v_work_item_progress` menurut `progress_type`: `weighted` (rata-rata berbobot % progress semua task, task tanpa bobot tidak ikut), `status` (porsi bobot task Done, bobot kosong dihitung 1) atau `manual`.
 
 Rancangan awal (model akses, alur approval, timer, bobot kategori) ada di repo `activity-control-powerapps`.
