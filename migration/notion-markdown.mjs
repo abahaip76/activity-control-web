@@ -72,11 +72,11 @@ async function render(client, blocks, indent, stats) {
 
     switch (b.type) {
       case 'paragraph':
-        lines.push(pad + text, ...(await kids()));
+        lines.push(pad + text, ...(await kids(0)));
         break;
       case 'heading_1': case 'heading_2': case 'heading_3': {
         const level = '#'.repeat(Number(b.type.slice(-1)));
-        lines.push(`${pad}${level} ${text}`, ...(await kids()));
+        lines.push(`${pad}${level} ${text}`, ...(await kids(0)));
         break;
       }
       case 'bulleted_list_item':
@@ -92,11 +92,11 @@ async function render(client, blocks, indent, stats) {
         lines.push(`${pad}- ${text}`, ...(await kids()));
         break;
       case 'quote':
-        lines.push(`${pad}> ${text}`, ...(await kids()));
+        lines.push(`${pad}> ${text}`, ...(await kids(0)));
         break;
       case 'callout': {
         const icon = v.icon?.emoji ? `${v.icon.emoji} ` : '';
-        lines.push(`${pad}> ${icon}${text}`, ...(await kids()));
+        lines.push(`${pad}> ${icon}${text}`, ...(await kids(0)));
         break;
       }
       case 'code':
@@ -143,7 +143,7 @@ async function render(client, blocks, indent, stats) {
       default:
         stats.unsupported++;
         if (text) lines.push(pad + text);
-        lines.push(...(await kids()));
+        lines.push(...(await kids(0)));
     }
     // Blok selain butir daftar diberi baris kosong supaya terbaca sebagai paragraf terpisah
     if (!LIST.has(b.type) && indent === 0) lines.push('');
@@ -155,6 +155,6 @@ export async function pageMarkdown(client, pageId) {
   const stats = { attachments: 0, unsupported: 0 };
   const lines = await render(client, await children(client, pageId), 0, stats);
   // Rapikan: buang baris kosong berlebih di awal, akhir, dan yang berurutan
-  const md = lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  const md = lines.map((l) => (l.trim() ? l.replace(/\s+$/, '') : '')).join('\n').replace(/\n{3,}/g, '\n\n').trim();
   return { md: md || null, ...stats };
 }

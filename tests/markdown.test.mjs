@@ -75,6 +75,15 @@ ok(md === expect, 'Judul, paragraf, daftar bertingkat, to-do, tautan, tabel, kol
 ok(attachments === 1, 'Lampiran dihitung');
 ok(calls === 5, 'Hanya blok yang punya anak yang dibaca ulang', `panggilan ${calls}`);
 
+// Anak dari judul atau paragraf tidak diindentasi, supaya judul di dalam toggle heading tidak jadi blok kode
+const nested = await pageMarkdown({ async call(m, url) {
+  const id = url.match(/\/blocks\/([^/]+)\/children/)[1];
+  const t = { root: [blk('th', 'heading_3', { rich_text: [rt('Meeting notes')] }, true)],
+              th: [blk('sub', 'heading_3', { rich_text: [rt('Critical')] }), blk('li', 'bulleted_list_item', { rich_text: [rt('Valve')] })] };
+  return { results: t[id] || [], has_more: false };
+} }, 'root');
+ok(nested.md === '### Meeting notes\n### Critical\n\n- Valve', 'Isi toggle heading tidak diindentasi', JSON.stringify(nested.md));
+
 // Blok yang anaknya ditolak API (misalnya ai_block) tidak menghentikan ekspor
 const errClient = {
   async call(method, url) {
