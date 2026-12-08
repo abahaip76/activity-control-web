@@ -34,7 +34,7 @@ export default function ManualLogForm({ taskId, workItemId, onDone }: { taskId: 
   })
 
   function submit(e: FormEvent) { e.preventDefault(); setError(null); save.mutate() }
-  const input = 'rounded-lg border border-line px-3 py-2 text-sm w-full'
+  const input = 'field'
 
   return (
     <form onSubmit={submit} className="grid gap-3 sm:grid-cols-3">
@@ -44,7 +44,7 @@ export default function ManualLogForm({ taskId, workItemId, onDone }: { taskId: 
       <label className="text-sm sm:col-span-3">Activity<input value={activity} onChange={(e) => setActivity(e.target.value)} className={input} /></label>
       <label className="text-sm sm:col-span-3">Reason (required)<input required value={reason} onChange={(e) => setReason(e.target.value)} className={input} /></label>
       <div className="sm:col-span-3 flex items-center gap-3">
-        <button disabled={save.isPending} className="rounded-lg bg-brand text-white px-4 py-2 text-sm font-medium disabled:opacity-60">Save time</button>
+        <button disabled={save.isPending} className="btn-primary disabled:opacity-60">Save time</button>
         {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       </div>
     </form>

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
-import { Card, Empty, ErrorNote, Loading, PageHeader, StatusBadge } from '../components/ui'
+import { Card, Empty, ErrorNote, Loading, PageHeader, StatusBadge, DueChip } from '../components/ui'
 import { formatDate, formatDateTime, todayJakarta } from '../lib/format'
 import { supabase } from '../lib/supabase'
 
@@ -100,7 +100,7 @@ function TaskList({ rows }: { rows: Row[] }) {
           </div>
           <div className="text-right shrink-0">
             <StatusBadge status={t.status} />
-            <p className="text-xs text-muted mt-1">{formatDate(t.task_end)}</p>
+            <div className="mt-1"><DueChip date={t.task_end} done={t.status === 'Done'} /></div>
           </div>
         </li>
       ))}

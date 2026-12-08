@@ -12,6 +12,7 @@ const tasks = [
 const taskDetail = { id: 't1', name: 'Review engine records', status: 'Doing', progress: 0.4, task_start: '2026-11-20', task_end: '2026-12-05', priority: 'High', weight: 2, remarks: 'Waiting LLP sheet from lessor', pic_id: 'p1', parent_id: null, work_item_id: 'w1', work_item: { id: 'w1', name: 'Phase-Out PK-GLE' }, pic: me };
 function body(url, single) { const r_list = false;
   const u = new URL(url); const t = u.pathname.split('/').pop(); const p = u.searchParams;
+  if (t === 'work_item_members') return url.includes('select=work_item_id') ? [{ work_item_id: 'w1' }, { work_item_id: 'w2' }] : [{ role: 'pm', person: me }];
   if (t === 'personnel') return single ? me : [me];
   if (t === 'work_items') return single ? { ...wi[0], description: 'Phase-out support for lease return.', actual_start: '2026-11-03', actual_end: null, priority: 'High', progress_type: 'weighted', category: { name: 'Aircraft Phase Out' }, customer: { name: 'Lessor A' } } : wi;
   if (t === 'v_work_item_progress') return single ? { progress: 0.62, task_count: 14, progress_type: 'weighted' } : [{ work_item_id: 'w1', progress: 0.62 }, { work_item_id: 'w2', progress: 0 }];
@@ -26,9 +27,9 @@ function body(url, single) { const r_list = false;
     const ctx = await b.newContext({ viewport: vp, deviceScaleFactor: 2 });
     await ctx.route('**/rest/v1/**', (r) => {
       const u0 = new URL(r.request().url()); const single = (r.request().headers()['accept'] || '').includes('vnd.pgrst.object') || u0.searchParams.get('id')?.startsWith('eq.') || !!u0.searchParams.get('work_item_id')?.startsWith('eq.') && u0.pathname.endsWith('v_work_item_progress');
-      r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify((()=>{const v=body(r.request().url(), single); const objHdr=(r.request().headers()['accept']||'').includes('vnd.pgrst.object'); return (single && !objHdr) ? (v==null?[]:(Array.isArray(v)?v:[v])) : v;})()) });
+      r.fulfill({ status: 200, contentType: 'application/json', headers: { 'content-range': '0-1/2' }, body: JSON.stringify((()=>{const v=body(r.request().url(), single); const objHdr=(r.request().headers()['accept']||'').includes('vnd.pgrst.object'); return (single && !objHdr) ? (v==null?[]:(Array.isArray(v)?v:[v])) : v;})()) });
     });
-    await ctx.route('**/auth/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+    await ctx.route('**/auth/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'content-range': '0-1/2' }, body: '{}' }));
     const page = await ctx.newPage();
     const errs = []; page.on('pageerror', e => errs.push(e.message));
     await page.addInitScript(() => {

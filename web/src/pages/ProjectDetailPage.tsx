@@ -6,7 +6,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import Attachments from '../components/Attachments'
 import TimeLogTable from '../components/TimeLogTable'
 import TimeStats from '../components/TimeStats'
-import { Card, Empty, ErrorNote, Loading, PageHeader, ProgressBar, StatusBadge } from '../components/ui'
+import { Card, Empty, ErrorNote, Loading, PageHeader, ProgressBar, StatusBadge, DueChip } from '../components/ui'
 import { formatDate } from '../lib/format'
 import { supabase } from '../lib/supabase'
 
@@ -38,7 +38,7 @@ export default function ProjectDetailPage() {
   return (
     <div>
       <nav className="text-sm text-muted mb-2"><Link to="/projects" className="text-brand">Projects</Link> / {w.name}</nav>
-      <PageHeader eyebrow={w.unit?.code ?? 'Project'} title={w.name} />
+      <PageHeader eyebrow={w.unit?.code ?? "Project"} title={w.name} meta={<StatusBadge status={w.status} />} />
       <p className="-mt-4 mb-6 text-sm text-muted">{[w.category?.name, w.customer?.name].filter(Boolean).join(' · ')}</p>
 
       <TimeStats workItemId={id} />
@@ -46,7 +46,7 @@ export default function ProjectDetailPage() {
       <div className="mt-6 mb-4 flex gap-1 overflow-x-auto border-b border-line" role="tablist">
         {TABS.map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} onClick={() => setParams({ tab: t }, { replace: true })}
-            className={'whitespace-nowrap px-3 py-2 text-sm -mb-px border-b-2 ' + (tab === t ? 'border-brand font-medium' : 'border-transparent text-muted')}>
+            className={'whitespace-nowrap px-3 py-2.5 text-sm -mb-px border-b-2 ' + (tab === t ? 'border-ink font-semibold' : 'border-transparent text-muted hover:text-ink')}>
             {t}
           </button>
         ))}
@@ -113,7 +113,7 @@ function TasksTab({ id }: { id: string }) {
                 <td className="pr-3"><StatusBadge status={t.status} /></td>
                 <td className="pr-3"><ProgressBar value={t.progress} /></td>
                 <td className="pr-3">{t.weight ?? '–'}</td>
-                <td className="whitespace-nowrap">{formatDate(t.task_end)}</td>
+                <td><DueChip date={t.task_end} done={t.status === 'Done'} /></td>
               </tr>
             ))}
           </tbody>

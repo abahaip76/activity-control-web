@@ -1,76 +1,131 @@
+import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { isHead, useAuth } from '../auth/AuthProvider'
+import { supabase } from '../lib/supabase'
+import { PROJECT_DOTS } from './ui'
 
-interface NavItem { to: string; label: string; show?: boolean }
+interface NavItem { to: string; label: string; show?: boolean; count?: number }
 
 export default function Layout() {
   const { me, roles, signOut } = useAuth()
   const [open, setOpen] = useState(false)
   const admin = roles.includes('master_admin')
 
+  // Jumlah task saya yang belum selesai, untuk badge menu.
+  const openTasks = useQuery({
+    queryKey: ['nav-open-tasks', me?.id],
+    enabled: !!me,
+    queryFn: async () => {
+      const { count } = await supabase.from('tasks').select('id', { count: 'exact', head: true })
+        .eq('pic_id', me!.id).neq('status', 'Done')
+      return count ?? 0
+    },
+  })
+
+  // Project aktif yang saya ikuti, ditampilkan di sidebar seperti pada inspirasi desain.
+  const myProjects = useQuery({
+    queryKey: ['nav-projects', me?.id],
+    enabled: !!me,
+    queryFn: async () => {
+      const { data: mem } = await supabase.from('work_item_members').select('work_item_id').eq('personnel_id', me!.id)
+      const ids = [...new Set((mem ?? []).map((m) => m.work_item_id))]
+      if (!ids.length) return []
+      const { data } = await supabase.from('work_items').select('id, name, status')
+        .in('id', ids).eq('archived', false).not('status', 'in', '("Closed","Canceled","Dummy")').limit(6)
+      const { data: prog } = await supabase.from('v_work_item_progress').select('work_item_id, progress').in('work_item_id', ids)
+      const p = new Map((prog ?? []).map((r) => [r.work_item_id, Number(r.progress) || 0]))
+      return (data ?? []).map((w) => ({ ...w, progress: p.get(w.id) ?? 0 }))
+    },
+  })
+
   const groups: { title: string; items: NavItem[] }[] = [
     { title: 'Workspace', items: [
       { to: '/', label: 'Home' },
-      { to: '/division', label: 'Division', show: isHead(roles) || roles.includes('viewer') },
-      { to: '/department', label: 'Department', show: isHead(roles) || roles.includes('viewer') },
-      { to: '/projects', label: 'Project' },
-      { to: '/personnel', label: 'Personnel' },
-    ] },
-    { title: 'My Work', items: [
-      { to: '/my-tasks', label: 'My Tasks' },
+      { to: '/my-tasks', label: 'My Tasks', count: openTasks.data },
+      { to: '/projects', label: 'Projects' },
       { to: '/requests', label: 'Requests & Time' },
     ] },
-    { title: 'Admin', items: [
+    { title: 'Organization', items: [
+      { to: '/division', label: 'Division', show: isHead(roles) || roles.includes('viewer') },
+      { to: '/department', label: 'Department', show: isHead(roles) || roles.includes('viewer') },
+      { to: '/personnel', label: 'Personnel' },
       { to: '/admin', label: 'Administration', show: admin },
     ] },
   ]
 
+  const linkClass = ({ isActive }: { isActive: boolean }) =>
+    'flex items-center justify-between rounded-2xl px-3 py-2.5 text-sm transition ' +
+    (isActive ? 'bg-surface font-semibold shadow-soft' : 'text-ink/80 hover:bg-surface/60')
+
   const nav = (
-    <nav className="flex flex-col gap-5" aria-label="Main">
+    <nav className="flex flex-col gap-6" aria-label="Main">
       {groups.map((g) => {
         const items = g.items.filter((i) => i.show !== false)
         if (!items.length) return null
         return (
           <div key={g.title}>
-            <p className="px-3 mb-1 text-xs font-medium uppercase tracking-wide text-muted">{g.title}</p>
+            <p className="eyebrow px-3 mb-2">{g.title}</p>
             {items.map((i) => (
-              <NavLink key={i.to} to={i.to} end={i.to === '/'} onClick={() => setOpen(false)}
-                className={({ isActive }) =>
-                  'block rounded-lg px-3 py-2 text-sm ' +
-                  (isActive ? 'bg-surface font-medium shadow-sm' : 'hover:bg-surface/60')}>
-                {i.label}
+              <NavLink key={i.to} to={i.to} end={i.to === '/'} onClick={() => setOpen(false)} className={linkClass}>
+                <span>{i.label}</span>
+                {!!i.count && <span className="rounded-full bg-brand-soft px-2 text-xs font-semibold text-brand">{i.count}</span>}
               </NavLink>
             ))}
           </div>
         )
       })}
+
+      {!!myProjects.data?.length && (
+        <div>
+          <p className="eyebrow px-3 mb-2">My Projects</p>
+          {myProjects.data.map((w, i) => (
+            <NavLink key={w.id} to={`/projects/${w.id}`} onClick={() => setOpen(false)}
+              className={({ isActive }) => 'block rounded-2xl px-3 py-2 ' + (isActive ? 'bg-surface shadow-soft' : 'hover:bg-surface/60')}>
+              <div className="flex items-center gap-2 text-sm">
+                <span className={'h-2 w-2 shrink-0 rounded-full ' + PROJECT_DOTS[i % PROJECT_DOTS.length]} />
+                <span className="truncate flex-1">{w.name}</span>
+                <span className="text-xs font-semibold text-muted tabular-nums">{Math.round(w.progress * 100)}%</span>
+              </div>
+              <div className="mt-1.5 ml-4 h-1 rounded-full bg-[#ebe5df] overflow-hidden">
+                <div className={'h-full rounded-full ' + PROJECT_DOTS[i % PROJECT_DOTS.length]} style={{ width: Math.round(w.progress * 100) + '%' }} />
+              </div>
+            </NavLink>
+          ))}
+        </div>
+      )}
     </nav>
   )
 
+  const initials = (me?.nick_name || me?.full_name || '?').split(/\s+/).map((s) => s[0]).slice(0, 2).join('').toUpperCase()
+
   return (
-    <div className="min-h-full md:flex">
+    <div className="min-h-full md:flex md:p-3 md:gap-3">
       {/* HP: bilah atas dengan tombol menu */}
-      <header className="md:hidden sticky top-0 z-20 flex items-center justify-between bg-surface border-b border-line px-4 py-3">
-        <span className="font-semibold">Activity Control</span>
-        <button onClick={() => setOpen((v) => !v)} aria-expanded={open} className="rounded-lg border border-line px-3 py-1 text-sm">
-          Menu
-        </button>
+      <header className="md:hidden sticky top-0 z-20 flex items-center justify-between bg-canvas/90 backdrop-blur px-4 py-3">
+        <span className="font-extrabold">Activity Control</span>
+        <button onClick={() => setOpen((v) => !v)} aria-expanded={open} className="btn-secondary px-4 py-1.5">Menu</button>
       </header>
 
-      <aside className={(open ? 'block' : 'hidden') + ' md:block md:w-60 md:shrink-0 bg-canvas md:border-r border-line md:h-screen md:sticky md:top-0 p-4 overflow-y-auto'}>
-        <div className="hidden md:block mb-6 px-3">
-          <p className="font-semibold">Activity Control</p>
-          <p className="text-xs text-muted">Engineering Services</p>
+      <aside className={(open ? 'flex' : 'hidden') + ' md:flex flex-col md:w-[260px] md:shrink-0 bg-sidebar md:rounded-[28px] md:h-[calc(100vh-24px)] md:sticky md:top-3 p-4 overflow-y-auto'}>
+        <div className="hidden md:flex items-center gap-3 mb-6 px-2 pt-1">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-2 to-brand text-sm font-extrabold text-white">AC</span>
+          <div>
+            <p className="font-extrabold leading-tight">Activity Control</p>
+            <p className="text-xs text-muted">Engineering Services</p>
+          </div>
         </div>
-        {nav}
-        <div className="mt-8 px-3 text-sm">
-          <p className="font-medium truncate">{me?.nick_name || me?.full_name}</p>
-          <button onClick={signOut} className="text-muted hover:text-ink">Sign out</button>
+        <div className="flex-1">{nav}</div>
+        <div className="mt-6 flex items-center gap-3 rounded-2xl bg-surface/70 p-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#fde9df] text-xs font-bold text-coral">{initials}</span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold truncate">{me?.nick_name || me?.full_name}</p>
+            <button onClick={signOut} className="text-xs text-muted hover:text-ink">Sign out</button>
+          </div>
         </div>
       </aside>
 
-      <main className="flex-1 min-w-0 p-4 md:p-8 overflow-x-hidden">
+      <main className="flex-1 min-w-0 p-4 md:p-6 lg:p-8 overflow-x-hidden">
         <Outlet />
       </main>
     </div>

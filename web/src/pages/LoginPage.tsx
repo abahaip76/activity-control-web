@@ -33,7 +33,7 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-full flex items-center justify-center p-4">
-      <div className="w-full max-w-sm rounded-2xl bg-surface border border-line p-6 shadow-sm">
+      <div className="w-full max-w-sm rounded-[28px] bg-surface p-8 shadow-soft">
         <h1 className="text-xl font-semibold">Activity Control</h1>
         <p className="text-sm text-muted mt-1">Sign in with your office email.</p>
 
@@ -42,8 +42,8 @@ export default function LoginPage() {
             <label className="block text-sm font-medium" htmlFor="email">Office email</label>
             <input id="email" type="email" required autoComplete="email" value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-lg border border-line px-3 py-2 focus:outline-2 focus:outline-brand" />
-            <button disabled={busy} className="w-full rounded-lg bg-brand text-white py-2 font-medium disabled:opacity-60">
+              className="field" />
+            <button disabled={busy} className="btn-primary w-full disabled:opacity-60">
               {busy ? 'Sending…' : 'Send sign-in code'}
             </button>
           </form>
@@ -53,8 +53,8 @@ export default function LoginPage() {
             <label className="block text-sm font-medium" htmlFor="code">Code</label>
             <input id="code" inputMode="numeric" autoComplete="one-time-code" required value={code}
               onChange={(e) => setCode(e.target.value)}
-              className="w-full rounded-lg border border-line px-3 py-2 tracking-widest text-lg focus:outline-2 focus:outline-brand" />
-            <button disabled={busy} className="w-full rounded-lg bg-brand text-white py-2 font-medium disabled:opacity-60">
+              className="field tracking-widest text-lg" />
+            <button disabled={busy} className="btn-primary w-full disabled:opacity-60">
               {busy ? 'Checking…' : 'Sign in'}
             </button>
             <button type="button" onClick={() => { setStep('email'); setCode('') }} className="w-full text-sm text-muted">

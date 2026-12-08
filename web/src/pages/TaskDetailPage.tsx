@@ -55,7 +55,7 @@ export default function TaskDetailPage() {
   if (!t) return <PageHeader title="Task not found or you have no access" />
 
   const isPic = t.pic_id === me?.id
-  const input = 'rounded-lg border border-line px-3 py-2 text-sm w-full'
+  const input = 'field'
 
   return (
     <div>
@@ -63,9 +63,9 @@ export default function TaskDetailPage() {
         <Link to="/projects" className="text-brand">Projects</Link> / <Link to={`/projects/${t.work_item?.id}`} className="text-brand">{t.work_item?.name}</Link>
         {t.parent && <> / <Link to={`/tasks/${t.parent.id}`} className="text-brand">{t.parent.name}</Link></>}
       </nav>
-      <PageHeader eyebrow="Task" title={t.name}>
+      <PageHeader eyebrow="Task" title={t.name} meta={<StatusBadge status={t.status} />}>
         {!edit && <button onClick={() => { setSaveError(null); setEdit({ status: t.status ?? 'Not started', progress: String(Math.round((Number(t.progress) || 0) * 100)), remarks: t.remarks ?? '' }) }}
-          className="rounded-lg border border-line bg-surface px-4 py-2 text-sm">Update</button>}
+          className="btn-secondary">Update</button>}
       </PageHeader>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -85,7 +85,7 @@ export default function TaskDetailPage() {
                   <textarea rows={3} value={edit.remarks} onChange={(e) => setEdit({ ...edit, remarks: e.target.value })} className={input} />
                 </label>
                 <div className="sm:col-span-2 flex items-center gap-3">
-                  <button onClick={() => save.mutate()} disabled={save.isPending} className="rounded-lg bg-brand text-white px-4 py-2 text-sm font-medium disabled:opacity-60">Save</button>
+                  <button onClick={() => save.mutate()} disabled={save.isPending} className="btn-primary disabled:opacity-60">Save</button>
                   <button onClick={() => setEdit(null)} className="text-sm text-muted">Cancel</button>
                   {saveError && <p role="alert" className="text-sm text-danger">{saveError}</p>}
                 </div>

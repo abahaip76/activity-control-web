@@ -58,7 +58,7 @@ export default function TimeLogTable({ taskId, workItemId }: { taskId?: string; 
   if (!logs.data?.length) return <Empty>No time logged yet.</Empty>
 
   const mins = (a: string, b: string | null) => ((b ? new Date(b).getTime() : Date.now()) - new Date(a).getTime()) / 60000
-  const input = 'rounded-lg border border-line px-2 py-1 text-sm'
+  const input = 'rounded-xl border border-line px-2 py-1 text-sm'
 
   return (
     <div className="overflow-x-auto">
@@ -80,7 +80,7 @@ export default function TimeLogTable({ taskId, workItemId }: { taskId?: string; 
                     <input type="datetime-local" value={form.end} onChange={(e) => setForm({ ...form, end: e.target.value })} className={input} />
                     <input placeholder="Reason" value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} className={input + ' min-w-48'} />
                     <button onClick={() => { setError(null); correct.mutate(l.id) }} disabled={!form.reason || correct.isPending}
-                      className="rounded-lg bg-brand text-white px-3 py-1 text-sm disabled:opacity-50">Save</button>
+                      className="btn-primary px-3 py-1 disabled:opacity-50">Save</button>
                     <button onClick={() => setEditing(null)} className="text-sm text-muted">Cancel</button>
                     {error && <p role="alert" className="w-full text-danger">{error}</p>}
                   </div>

@@ -41,5 +41,5 @@ Acuan rancangan diambil dari repo `activity-control-powerapps`: `Rancangan-UX-Ac
 
 1. Navigasi sidebar kiri.
 2. Daftar "Menyusul setelah go live" tetap menyusul.
-3. Gaya visual: Abah akan mengirim tautan inspirasi desain. Sampai itu datang, warna dan font dibuat netral lewat variabel tema supaya mudah diganti.
+3. Gaya visual mengikuti reel inspirasi dari Abah: kanvas krem, sidebar hangat bersudut besar, aksen ungu (#6D5DE8), tombol utama hitam berbentuk pil, chip status pastel, font Plus Jakarta Sans. Isi dan nama tetap milik Activity Control, merek dari reel tidak dipakai. Token warna di `web/src/index.css`.
 4. Login lewat email memakai SMTP dari domain activity-control.web.id.

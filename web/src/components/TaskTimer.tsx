@@ -80,7 +80,7 @@ export default function TaskTimer({ taskId, workItemId, canLog }: { taskId: stri
   const busy = start.isPending || stop.isPending
 
   return (
-    <div className="rounded-2xl bg-surface border border-line p-5">
+    <div className="rounded-[20px] bg-surface p-6 shadow-soft">
       <p className="text-xs text-muted text-center">Work Time</p>
       <p className="text-4xl md:text-5xl font-semibold tabular-nums text-center tracking-tight">{formatDuration(workSecs)}</p>
       <p className="text-sm text-center text-muted mt-1">{isHere ? 'Running' : 'Ready'}</p>
@@ -93,10 +93,10 @@ export default function TaskTimer({ taskId, workItemId, canLog }: { taskId: stri
       <div className="mt-4 flex justify-center gap-2">
         {isHere ? (
           <button disabled={busy} onClick={() => { setError(null); stop.mutate(running.data!.id) }}
-            className="rounded-lg bg-ink text-white px-5 py-2 font-medium disabled:opacity-60">Stop</button>
+            className="btn-primary bg-danger disabled:opacity-60">Stop</button>
         ) : (
           <button disabled={busy || !!elsewhere || !canLog || running.isLoading} onClick={() => { setError(null); start.mutate() }}
-            className="rounded-lg bg-brand text-white px-5 py-2 font-medium disabled:opacity-40">Start</button>
+            className="btn-primary disabled:opacity-40">Start</button>
         )}
       </div>
       {error && <p role="alert" className="mt-3 text-sm text-danger text-center">{error}</p>}

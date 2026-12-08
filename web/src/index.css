@@ -1,18 +1,33 @@
 @import "tailwindcss";
 
-/* Tema netral sementara. Ganti nilai di sini saat gaya visual dari Abah sudah ditetapkan. */
+/* Gaya visual mengikuti inspirasi reel dari Abah (8 Des 2026): pastel lembut, aksen ungu, tombol utama hitam. */
 @theme {
-  --color-brand: #2563eb;
-  --color-brand-soft: #e8f0fe;
-  --color-ink: #1f2933;
-  --color-muted: #6b7280;
-  --color-line: #e5e7eb;
-  --color-canvas: #f5f6f8;
+  --color-brand: #6d5de8;
+  --color-brand-2: #8b7cf6;
+  --color-brand-soft: #efecfd;
+  --color-ink: #1e1b26;
+  --color-cta: #17151c;
+  --color-muted: #9a97a3;
+  --color-line: #efebe6;
+  --color-canvas: #fbf8f5;
+  --color-sidebar: #f6f1ec;
   --color-surface: #ffffff;
-  --color-danger: #b42318;
-  --color-ok: #067647;
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --color-danger: #e5484d;
+  --color-ok: #3baa6b;
+  --color-coral: #f2905f;
+  --color-sky: #5b8def;
+  --color-mustard: #e5b53d;
+  --color-lavender: #a98bf0;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --shadow-soft: 0 8px 30px rgba(30, 27, 38, 0.06);
 }
 
 html, body, #root { height: 100%; }
 body { @apply bg-canvas text-ink antialiased; }
+
+@layer components {
+  .btn-primary { @apply inline-flex items-center justify-center gap-1 rounded-full bg-cta px-5 py-2 text-sm font-semibold text-white disabled:opacity-40; }
+  .btn-secondary { @apply inline-flex items-center justify-center gap-1 rounded-full border border-line bg-surface px-4 py-2 text-sm font-medium; }
+  .field { @apply w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm focus:outline-2 focus:outline-brand; }
+  .eyebrow { @apply text-[11px] font-semibold uppercase tracking-[0.12em] text-muted; }
+}

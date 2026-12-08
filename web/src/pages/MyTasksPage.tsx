@@ -2,8 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
-import { Card, Empty, ErrorNote, Loading, PageHeader, ProgressBar, StatusBadge } from '../components/ui'
-import { formatDate, minutesToDuration } from '../lib/format'
+import { Card, Empty, ErrorNote, Loading, PageHeader, ProgressBar, StatusBadge, DueChip } from '../components/ui'
+import { minutesToDuration } from '../lib/format'
 import { supabase, type Enums } from '../lib/supabase'
 
 const STATUSES: Enums<'task_status'>[] = ['Not started', 'Waiting', 'In Progress', 'Doing', 'Done']
@@ -41,8 +41,8 @@ export default function MyTasksPage() {
       <PageHeader eyebrow="My Work" title="My Tasks" />
       <div className="mb-4 flex flex-wrap gap-2">
         <input placeholder="Search task or project" value={q} onChange={(e) => setQ(e.target.value)}
-          className="rounded-lg border border-line bg-surface px-3 py-2 text-sm w-full sm:w-72" />
-        <select value={status} onChange={(e) => setStatus(e.target.value)} className="rounded-lg border border-line bg-surface px-3 py-2 text-sm">
+          className="rounded-full border border-line bg-surface px-4 py-2 text-sm w-full sm:w-72" />
+        <select value={status} onChange={(e) => setStatus(e.target.value)} className="rounded-full border border-line bg-surface px-4 py-2 text-sm">
           <option value="open">Not done</option>
           <option value="all">All statuses</option>
           {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
@@ -64,7 +64,7 @@ export default function MyTasksPage() {
                     </td>
                     <td className="pr-3"><StatusBadge status={t.status} /></td>
                     <td className="pr-3"><ProgressBar value={t.progress} /></td>
-                    <td className="pr-3 whitespace-nowrap">{formatDate(t.task_end)}</td>
+                    <td className="pr-3"><DueChip date={t.task_end} done={t.status === 'Done'} /></td>
                     <td className="text-right tabular-nums">{minutesToDuration(t.time?.minutes_last_7d)}</td>
                   </tr>
                 ))}

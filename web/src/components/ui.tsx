@@ -1,32 +1,55 @@
 import type { ReactNode } from 'react'
-import type { Enums } from '../lib/supabase'
 
-export function PageHeader({ eyebrow, title, children }: { eyebrow?: string; title: string; children?: ReactNode }) {
+export function PageHeader({ eyebrow, title, children, meta }: { eyebrow?: string; title: string; children?: ReactNode; meta?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        {eyebrow && <p className="text-xs font-medium uppercase tracking-wide text-muted">{eyebrow}</p>}
-        <h1 className="text-2xl font-semibold">{title}</h1>
+      <div className="min-w-0">
+        {eyebrow && <p className="eyebrow mb-1">{eyebrow}</p>}
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-2xl md:text-[32px] font-extrabold tracking-tight leading-tight">{title}</h1>
+          {meta}
+        </div>
       </div>
       {children}
     </div>
   )
 }
 
-export function Card({ title, children, className = '' }: { title?: string; children: ReactNode; className?: string }) {
+export function Card({ title, children, className = '', action }: { title?: string; children: ReactNode; className?: string; action?: ReactNode }) {
   return (
-    <section className={'rounded-2xl bg-surface border border-line p-5 ' + className}>
-      {title && <h2 className="font-semibold mb-3">{title}</h2>}
+    <section className={'rounded-[20px] bg-surface p-5 md:p-6 shadow-soft ' + className}>
+      {(title || action) && (
+        <div className="mb-4 flex items-center justify-between gap-3">
+          {title && <h2 className="font-bold">{title}</h2>}
+          {action}
+        </div>
+      )}
       {children}
     </section>
   )
 }
 
-export function Stat({ label, value }: { label: string; value: ReactNode }) {
+const statTint = ['bg-[#fde9df] text-coral', 'bg-[#e4ecfc] text-sky', 'bg-[#fbf1d6] text-mustard', 'bg-[#efe8fc] text-lavender']
+
+/** Kartu KPI. hero = kartu gradasi ungu seperti inspirasi; selain itu kartu putih dengan ikon pastel. */
+export function Stat({ label, value, hero, tone = 0, caption }: { label: string; value: ReactNode; hero?: boolean; tone?: number; caption?: string }) {
+  if (hero) {
+    return (
+      <div className="rounded-[20px] p-4 md:p-5 min-w-0 text-white bg-gradient-to-br from-brand-2 to-brand shadow-soft">
+        <p className="text-xs font-medium text-white/80">{label}</p>
+        <p className="text-lg sm:text-3xl font-extrabold tabular-nums mt-2 tracking-tight">{value}</p>
+        {caption && <p className="text-xs text-white/70 mt-1">{caption}</p>}
+      </div>
+    )
+  }
   return (
-    <div className="rounded-2xl bg-surface border border-line p-3 sm:p-4 min-w-0">
-      <p className="text-xs text-muted">{label}</p>
-      <p className="text-base sm:text-2xl font-semibold tabular-nums mt-1">{value}</p>
+    <div className="rounded-[20px] bg-surface p-4 md:p-5 min-w-0 shadow-soft">
+      <div className="flex items-center gap-2">
+        <span className={'hidden sm:inline-flex h-7 w-7 items-center justify-center rounded-lg text-sm font-bold ' + statTint[tone % statTint.length]}>●</span>
+        <p className="text-xs font-medium text-muted">{label}</p>
+      </div>
+      <p className="text-lg sm:text-3xl font-extrabold tabular-nums mt-2 tracking-tight">{value}</p>
+      {caption && <p className="text-xs text-muted mt-1">{caption}</p>}
     </div>
   )
 }
@@ -46,27 +69,46 @@ export function Empty({ children }: { children: ReactNode }) {
 }
 
 const statusTone: Record<string, string> = {
-  'Done': 'bg-green-50 text-ok', 'Closed': 'bg-green-50 text-ok',
+  'Done': 'bg-[#e2f4ea] text-ok', 'Closed': 'bg-[#e2f4ea] text-ok',
   'In Progress': 'bg-brand-soft text-brand', 'In progress': 'bg-brand-soft text-brand', 'Doing': 'bg-brand-soft text-brand',
-  'Canceled': 'bg-gray-100 text-muted',
+  'Waiting': 'bg-[#fbf1d6] text-[#a37c12]', 'Waiting Customer Feedback': 'bg-[#fbf1d6] text-[#a37c12]', 'Idle': 'bg-[#fbf1d6] text-[#a37c12]',
+  'Billing In Progress': 'bg-[#e4ecfc] text-sky', 'Re-Open': 'bg-[#fde9df] text-coral',
+  'Open': 'bg-[#fde9df] text-coral',
+  'Canceled': 'bg-[#f1eff3] text-muted', 'Cancel': 'bg-[#f1eff3] text-muted',
 }
 
-export function StatusBadge({ status }: { status: Enums<'task_status'> | Enums<'work_item_status'> | string | null }) {
+export function StatusBadge({ status }: { status: string | null }) {
   if (!status) return <span className="text-muted">–</span>
   return (
-    <span className={'inline-block rounded-full px-2 py-0.5 text-xs font-medium ' + (statusTone[status] ?? 'bg-gray-100 text-ink')}>
+    <span className={'inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ' + (statusTone[status] ?? 'bg-[#f1eff3] text-ink')}>
       {status}
     </span>
   )
 }
 
 /** value dalam pecahan 0..1, sesuai kolom progress di database. */
-export function ProgressBar({ value }: { value: number | null }) {
+export function ProgressBar({ value, color = 'bg-brand' }: { value: number | null; color?: string }) {
   const v = Math.max(0, Math.min(100, (Number(value) || 0) * 100))
   return (
     <div className="flex items-center gap-2">
-      <div className="h-1.5 w-20 rounded-full bg-line overflow-hidden"><div className="h-full bg-brand" style={{ width: v + '%' }} /></div>
-      <span className="text-xs tabular-nums text-muted">{value == null ? '–' : Math.round(v) + '%'}</span>
+      <div className="h-1.5 w-20 rounded-full bg-[#f1eff3] overflow-hidden"><div className={'h-full rounded-full ' + color} style={{ width: v + '%' }} /></div>
+      <span className="text-xs font-semibold tabular-nums text-muted">{value == null ? '–' : Math.round(v) + '%'}</span>
     </div>
   )
 }
+
+/** Chip tanggal: merah lewat tenggat, kuning hari ini, oranye besok. */
+export function DueChip({ date, done }: { date: string | null; done?: boolean }) {
+  if (!date) return <span className="text-muted">–</span>
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' })
+  const tomorrow = new Date(Date.now() + 86_400_000).toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' })
+  const tone = done ? 'bg-[#f1eff3] text-muted'
+    : date < today ? 'bg-[#fde4e5] text-danger'
+    : date === today ? 'bg-[#fbf1d6] text-[#a37c12]'
+    : date === tomorrow ? 'bg-[#fde9df] text-coral'
+    : 'bg-[#f1eff3] text-ink'
+  const label = new Date(date + 'T00:00:00+07:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', timeZone: 'Asia/Jakarta' })
+  return <span className={'inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ' + tone}>{label}</span>
+}
+
+export const PROJECT_DOTS = ['bg-coral', 'bg-sky', 'bg-mustard', 'bg-lavender', 'bg-ok']
