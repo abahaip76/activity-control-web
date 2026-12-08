@@ -95,6 +95,19 @@ async function main() {
   const client = makeClient(token);
   const summary = {};
 
+  // Cek akses semua sumber dulu, supaya yang belum dibagikan ke koneksi terlihat sekaligus
+  const missing = [];
+  for (const [name, { id }] of Object.entries(sources)) {
+    try {
+      await client.call('POST', `/data_sources/${id}/query`, { page_size: 1 });
+      console.log(`akses ok   ${name}`);
+    } catch (e) {
+      missing.push(name);
+      console.log(`TIDAK BISA ${name} (${id}): ${e.message.split('.')[0]}`);
+    }
+  }
+  if (missing.length) throw new Error(`${missing.length} sumber belum bisa dibaca koneksi Notion: ${missing.join(', ')}`);
+
   for (const [name, { id, complete }] of Object.entries(sources)) {
     const file = path.join(outDir, `${name}.jsonl`);
     const out = fs.createWriteStream(file);
