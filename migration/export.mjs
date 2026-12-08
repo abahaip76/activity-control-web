@@ -7,6 +7,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { pageMarkdown } from './notion-markdown.mjs';
 
 const API = 'https://api.notion.com/v1';
 const VERSION = '2025-09-03';
@@ -62,7 +63,7 @@ async function completeProperties(client, page, complete) {
   return page;
 }
 
-export async function exportSource(client, dataSourceId, onPage, complete = []) {
+export async function exportSource(client, dataSourceId, onPage, complete = [], withBody = false) {
   let cursor;
   let count = 0;
   do {
@@ -70,6 +71,7 @@ export async function exportSource(client, dataSourceId, onPage, complete = []) 
     const data = await client.call('POST', `/data_sources/${dataSourceId}/query`, body);
     for (const page of data.results) {
       await completeProperties(client, page, complete);
+      const content = withBody && !(page.archived || page.in_trash) ? await pageMarkdown(client, page.id) : null;
       onPage({
         id: page.id,
         created_time: page.created_time,
@@ -78,6 +80,7 @@ export async function exportSource(client, dataSourceId, onPage, complete = []) 
         created_by: page.created_by?.id ?? null,
         url: page.url,
         properties: page.properties,
+        ...(content ? { body_md: content.md, attachments: content.attachments } : {}),
       });
       count++;
     }
@@ -108,10 +111,10 @@ async function main() {
   }
   if (missing.length) throw new Error(`${missing.length} sumber belum bisa dibaca koneksi Notion: ${missing.join(', ')}`);
 
-  for (const [name, { id, complete }] of Object.entries(sources)) {
+  for (const [name, { id, complete, body }] of Object.entries(sources)) {
     const file = path.join(outDir, `${name}.jsonl`);
     const out = fs.createWriteStream(file);
-    const n = await exportSource(client, id, (page) => out.write(JSON.stringify(page) + '\n'), complete);
+    const n = await exportSource(client, id, (page) => out.write(JSON.stringify(page) + '\n'), complete, Boolean(body));
     await new Promise((r) => out.end(r));
     summary[name] = n;
     console.log(`${name.padEnd(18)} ${String(n).padStart(6)} halaman`);

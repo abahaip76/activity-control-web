@@ -316,6 +316,9 @@ await page('management_notes', 'mn-1', { Name: T('Rakor TEL Mei'), Category: S('
 await page('library', 'lib-1', { Name: T('IATA guidance'), 'Submited by': PPL(U_ARIEF), 'Project Related': REL('p-1'), Category: MS('Procedure'), Tags: MS('IATA') });
 await page('idea', 'i-1', { Idea: T('Dashboard OIL'), Status: ST('Executed'), Task: REL('t-1'), Archieve: CB(true), Topics: MS('Dashboard'), 'Submitted by': PPL(U_HAFID) });
 
+await db.query(`update stg_notion.pages set body_md = '## Agenda' || chr(10) || '- Kickoff', attachments = 2 where page_id = 'n-1'`);
+await db.query(`update stg_notion.pages set body_md = 'Rahasia manajemen' where page_id = 'mn-1'`);
+await db.query(`update stg_notion.pages set body_md = 'Ringkasan panduan' where page_id = 'lib-1'`);
 const run3 = (await db.query('select * from stg_notion.transform_all()')).rows;
 console.log('   ', run3.slice(-22).map((r) => `${r.step}=${r.affected}`).join(', '));
 const tl = Object.fromEntries((await db.query(`select l.notion_id, p.full_name who, t.notion_id task, w.notion_id wi, l.source,
@@ -352,6 +355,8 @@ ok(nt['n-1'].category === 'Meeting Note' && nt['n-1'].source === 'notion_notes' 
 ok(nt['mn-1'].visibility === 'management' && nt['mn-1'].unit === 'TEL' && nt['mn-1'].source === 'notion_management' && nt['mn-1'].links === 2,
   'Management Notes: hanya untuk Head, unit TEL, tertaut ke project dan Management Task');
 ok(nt['mn-1'].remarks === 'Peserta: Arief Suwardiman, Hafid Pradhitya Jenie' && nt['mn-1'].tags.join() === 'Rakor TEL', 'Peserta rapat dan tag tersimpan');
+const bodies = Object.fromEntries((await db.query(`select notion_id, body_md from notes union all select notion_id, body_md from library_items`)).rows.map((r) => [r.notion_id, r.body_md]));
+ok(bodies['n-1'] === '## Agenda\n- Kickoff' && bodies['mn-1'] === 'Rahasia manajemen' && bodies['lib-1'] === 'Ringkasan panduan', 'Isi halaman Notes, Management Notes dan Library ikut sebagai markdown');
 const lib = (await db.query(`select l.categories, p.full_name who, (select count(*)::int from library_work_items x where x.library_item_id=l.id) wi from library_items l join personnel p on p.id=l.submitted_by`)).rows[0];
 ok(lib.who === 'Arief Suwardiman' && lib.wi === 1 && lib.categories.join() === 'Procedure', 'Library: pengirim, kategori, project');
 const idea = (await db.query(`select i.status, i.archived, t.notion_id task, p.full_name who from ideas i left join tasks t on t.id=i.task_id left join personnel p on p.id=i.submitted_by`)).rows[0];
@@ -385,6 +390,7 @@ ok(st['Catatan transform: project_actual_date'] === 'CEK', 'Tanggal aktual terba
 ok(st['Progress project beda dari Notion'] === 'OK', 'Laporan: progress p-1 cocok dengan Notion (62,5%) dan p-2 manual 100%');
 for (const k of ['Milestone', 'Billing', 'Check List (template)', 'Check List (item project)', 'Internal Findings', 'PICA', 'Notes', 'Management Notes', 'Library', 'Ideas'])
   ok(st[k] === 'OK', `Laporan: ${k} cocok`, st[k]);
+ok(st['Isi halaman Notes, Management Notes dan Library'] === 'OK' && st['Lampiran di isi halaman (belum dipindahkan)'] === 'INFO', 'Laporan: isi halaman cocok, lampiran tercatat');
 ok(st['Time log'] === 'CEK' && st['Activity Progress'] === 'CEK', 'Laporan: time log dan Activity Progress yang tidak ikut terdeteksi');
 
 console.log(`\n${pass} lulus, ${fail} gagal`);

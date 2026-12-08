@@ -25,9 +25,10 @@ async function load(client, dir) {
     for (let i = 0; i < lines.length; i += BATCH) {
       const chunk = `[${lines.slice(i, i + BATCH).join(',')}]`;
       await client.query(
-        `insert into stg_notion.pages (source, page_id, created_time, last_edited_time, archived, url, created_by, properties)
+        `insert into stg_notion.pages (source, page_id, created_time, last_edited_time, archived, url, created_by, properties, body_md, attachments)
          select $1, p->>'id', (p->>'created_time')::timestamptz, (p->>'last_edited_time')::timestamptz,
-                coalesce((p->>'archived')::boolean, false), p->>'url', p->>'created_by', p->'properties'
+                coalesce((p->>'archived')::boolean, false), p->>'url', p->>'created_by', p->'properties',
+                p->>'body_md', coalesce((p->>'attachments')::int, 0)
          from jsonb_array_elements($2::jsonb) p`,
         [source, chunk]
       );

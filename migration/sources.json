@@ -39,7 +39,8 @@
     "complete": [
       "Project Related",
       "Related PICA"
-    ]
+    ],
+    "body": true
   },
   "management_notes": {
     "id": "cd388303-ed49-4e51-97c0-8df72d9b5533",
@@ -48,7 +49,8 @@
       "Task",
       "Assignment",
       "Attendees"
-    ]
+    ],
+    "body": true
   },
   "management_assignment": {
     "id": "09d02bfb-6006-4b53-9e52-635b19824489",
@@ -78,7 +80,8 @@
     "id": "333876a9-6ae2-4eec-ad05-37a33276381f",
     "complete": [
       "Project Related"
-    ]
+    ],
+    "body": true
   },
   "billing": {
     "id": "24e37c0a-5c48-8099-9221-000bedf866f3",

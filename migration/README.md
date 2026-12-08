@@ -14,10 +14,10 @@ Transform bisa diulang kapan saja. Data yang sudah ada dicocokkan lewat `notion_
 | Task | `tasks`, `task_dependencies` | transform siap |
 | Time Log | `time_logs` | transform siap. Log tanpa orang, tanpa jam selesai, atau yang masih Running tidak ikut dan tercatat di laporan |
 | Milestone, Check List, Internal Findings, PICA, Billing, Activity Progress | tabel masing-masing | transform siap. Check List tanpa project dan task tapi terkait kategori menjadi template |
-| Notes, Management Notes, Library, Ideas | `notes`, `note_links`, `library_items`, `ideas` | properti siap; isi halaman (body) menyusul |
+| Notes, Management Notes, Library, Ideas | `notes`, `note_links`, `library_items`, `ideas` | properti dan isi halaman (markdown) siap; lampiran di dalam halaman belum |
 | Management Task | `work_items` (rutin) dan `tasks` | transform siap |
 
-Semua 17 data source diekspor, dimuat ke staging (`sources.json`) dan sudah punya transform. Yang belum: isi halaman Notes, Management Notes dan Library, serta lampiran file.
+Semua 17 data source diekspor, dimuat ke staging (`sources.json`) dan sudah punya transform. Isi halaman Notes, Management Notes dan Library ikut sebagai markdown. Yang belum: lampiran file.
 
 ## Persiapan sekali saja
 

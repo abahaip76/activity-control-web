@@ -29,6 +29,7 @@ supabase/
     20261208000029_staging_notion_tahap2.sql  transform customer, kategori, project, task, Management Task
     20261208001040_staging_notion_tahap3.sql  transform time log, milestone, billing, check list, findings, PICA, notes, library, ideas
     20261208025706_staging_notion_rehearsal_fix.sql  Actual Start yang jatuh setelah Actual End dikosongkan dan dicatat
+    20261208030246_staging_notion_isi_halaman.sql  isi halaman Notes, Management Notes dan Library sebagai markdown
   seed/
     master_admin.sql                          Master Admin pertama
     heads.sql                                 Head TEL dan TED (setelah transform personel)
