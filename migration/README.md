@@ -12,12 +12,12 @@ Transform bisa diulang kapan saja. Data yang sudah ada dicocokkan lewat `notion_
 | Customers, Category | `customers`, `categories`, `assets` (dari REG/MSN/ESN) | transform siap |
 | Project | `work_items`, `work_item_members`, `work_item_finance` | transform siap |
 | Task | `tasks`, `task_dependencies` | transform siap |
-| Time Log | `time_logs` | berikutnya |
-| Milestone, Check List, Internal Findings, PICA, Billing, Activity Progress | tabel masing-masing | berikutnya |
-| Notes, Management Notes, Library, Ideas | `notes`, `note_links`, `library_items`, `ideas` | berikutnya |
+| Time Log | `time_logs` | transform siap. Log tanpa orang, tanpa jam selesai, atau yang masih Running tidak ikut dan tercatat di laporan |
+| Milestone, Check List, Internal Findings, PICA, Billing, Activity Progress | tabel masing-masing | transform siap. Check List tanpa project dan task tapi terkait kategori menjadi template |
+| Notes, Management Notes, Library, Ideas | `notes`, `note_links`, `library_items`, `ideas` | properti siap; isi halaman (body) menyusul |
 | Management Task | `work_items` (rutin) dan `tasks` | transform siap |
 
-Semua 17 data source sudah ikut diekspor dan dimuat ke staging (`sources.json`), walaupun transform-nya belum ada.
+Semua 17 data source diekspor, dimuat ke staging (`sources.json`) dan sudah punya transform. Yang belum: isi halaman Notes, Management Notes dan Library, serta lampiran file.
 
 ## Persiapan sekali saja
 
