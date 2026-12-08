@@ -74,7 +74,7 @@ Ekspor 17 sumber (11.481 halaman), muat, dan transform berhasil. Semua jumlah co
 - Time log 4.328 di Notion, 4.198 masuk. 112 log berdurasi nol (jam mulai sama dengan jam selesai), 13 tanpa task dan project, 2 masih Running, 1 terbalik, 1 tanpa jam mulai, 1 tanpa orang.
 - Activity Progress 294, masuk 288. Enam tidak punya project.
 - 17 project punya Actual Start setelah Actual End. Actual Start dikosongkan, Actual End dipertahankan.
-- 33 project punya progress berbeda dari angka Notion. Perlu dicek cara Notion menghitungnya.
+- Progress project: Notion memakai tiga cara. Manual, Weighed Task (bobot x % progress task), dan untuk Progress Type kosong porsi task berstatus Done dengan bobot kosong dihitung 1. Aplikasi mendapat tipe ketiga `status` untuk yang terakhir (keputusan Abah: samakan dengan Notion). Setelah itu semua progress project cocok dengan Notion.
 - Phase-Out PK-GLE: 889 task di Notion, 887 di aplikasi.
 - 206 task punya PIC yang tidak ikut migrasi (personel yang dilewati), 88 task tanpa project, 12 project tanpa PM.
 - Tidak ada Check List yang terdeteksi sebagai template; 3.140 baris semuanya item project.

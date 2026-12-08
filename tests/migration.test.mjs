@@ -275,6 +275,15 @@ ok(lastIss.filter((i) => i.entity === 'management_task' && i.issue.includes('tan
 await db.query(`delete from work_item_members m using personnel p where p.id=m.personnel_id and p.full_name='Hafid Pradhitya Jenie'`);
 await db.query('select * from stg_notion.transform_all()');
 
+// Project dengan Progress Type kosong: Notion menghitung porsi task Done (bobot kosong = 1)
+await page('project', 'p-3', { 'Project Name': T('Tanpa tipe progress'), 'Number of Tasks': RU(3), Progress: F(0.75) });
+await page('task', 't-p3a', { 'Task Name': T('Selesai tanpa bobot'), 'Project Relation': REL('p-3'), 'Task Status': ST('Done'), 'Task Progress': N(0.4) });
+await page('task', 't-p3b', { 'Task Name': T('Selesai bobot 2'), 'Project Relation': REL('p-3'), 'Task Status': ST('Done'), 'Task Weight': N(2), 'Task Progress': N(1) });
+await page('task', 't-p3c', { 'Task Name': T('Hampir selesai'), 'Project Relation': REL('p-3'), 'Task Status': ST('In Progress'), 'Task Weight': N(1), 'Task Progress': N(0.9) });
+await db.query('select * from stg_notion.transform_all()');
+const p3 = (await db.query(`select w.progress_type, v.progress from work_items w join v_work_item_progress v on v.work_item_id = w.id where w.notion_id = 'p-3'`)).rows[0];
+ok(p3.progress_type === 'status' && Number(p3.progress) === 0.75, 'Progress Type kosong: porsi bobot task Done (3 dari 4), sama dengan Notion', JSON.stringify(p3));
+
 console.log('\n# Tahap 3: time log, milestone, catatan project, PICA, notes, library, ideas');
 const U_ARIEF = '123bbb7c-c836-4baa-8a42-bf63940bfc23', U_HAFID = 'a86732e4-c07a-4b4a-bb8d-9f957fc10368';
 const URL_ = (v) => ({ type: 'url', url: v });
