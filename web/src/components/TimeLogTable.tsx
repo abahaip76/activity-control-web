@@ -58,7 +58,7 @@ export default function TimeLogTable({ taskId, workItemId }: { taskId?: string; 
   if (!logs.data?.length) return <Empty>No time logged yet.</Empty>
 
   const mins = (a: string, b: string | null) => ((b ? new Date(b).getTime() : Date.now()) - new Date(a).getTime()) / 60000
-  const input = 'rounded-xl border border-line px-2 py-1 text-sm'
+  const input = 'min-h-11 rounded-xl border border-field-line px-2 py-2 text-sm'
 
   return (
     <div className="overflow-x-auto">
@@ -80,8 +80,8 @@ export default function TimeLogTable({ taskId, workItemId }: { taskId?: string; 
                     <input type="datetime-local" value={form.end} onChange={(e) => setForm({ ...form, end: e.target.value })} className={input} />
                     <input placeholder="Reason" value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} className={input + ' min-w-48'} />
                     <button onClick={() => { setError(null); correct.mutate(l.id) }} disabled={!form.reason || correct.isPending}
-                      className="btn-primary px-3 py-1 disabled:opacity-50">Save</button>
-                    <button onClick={() => setEditing(null)} className="text-sm text-muted">Cancel</button>
+                      className="btn-primary px-3 disabled:opacity-50">Save</button>
+                    <button onClick={() => setEditing(null)} className="link-btn text-muted">Cancel</button>
                     {error && <p role="alert" className="w-full text-danger">{error}</p>}
                   </div>
                 )}
@@ -89,7 +89,7 @@ export default function TimeLogTable({ taskId, workItemId }: { taskId?: string; 
               <td className="pr-3 text-right tabular-nums">{l.ended_at ? minutesToDuration(mins(l.started_at, l.ended_at)) : 'running'}</td>
               <td className="text-right">
                 {l.ended_at && editing !== l.id && (
-                  <button className="text-xs text-brand" onClick={() => {
+                  <button className="link-btn text-brand" onClick={() => {
                     setEditing(l.id); setError(null)
                     setForm({ start: toLocalInput(l.started_at), end: toLocalInput(l.ended_at!), reason: '' })
                   }}>Correct</button>

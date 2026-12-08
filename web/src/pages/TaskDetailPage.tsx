@@ -86,7 +86,7 @@ export default function TaskDetailPage() {
                 </label>
                 <div className="sm:col-span-2 flex items-center gap-3">
                   <button onClick={() => save.mutate()} disabled={save.isPending} className="btn-primary disabled:opacity-60">Save</button>
-                  <button onClick={() => setEdit(null)} className="text-sm text-muted">Cancel</button>
+                  <button onClick={() => setEdit(null)} className="link-btn text-muted">Cancel</button>
                   {saveError && <p role="alert" className="text-sm text-danger">{saveError}</p>}
                 </div>
               </div>
@@ -126,7 +126,7 @@ export default function TaskDetailPage() {
           <TaskTimer taskId={id} workItemId={t.work_item_id} canLog={isPic} />
           {isPic && (
             <Card>
-              <button onClick={() => setShowManual((v) => !v)} className="text-sm text-brand">
+              <button onClick={() => setShowManual((v) => !v)} className="link-btn text-brand">
                 {showManual ? 'Hide manual entry' : 'Add past time manually'}
               </button>
               {showManual && <div className="mt-3"><ManualLogForm taskId={id} workItemId={t.work_item_id} onDone={() => setShowManual(false)} /></div>}

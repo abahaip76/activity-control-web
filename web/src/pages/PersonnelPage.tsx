@@ -33,8 +33,8 @@ export function PersonnelListPage() {
     <div>
       <PageHeader eyebrow="Organization" title="Personnel" />
       <div className="mb-4 flex flex-wrap gap-2">
-        <input placeholder="Search name or ID" value={q} onChange={(e) => setQ(e.target.value)} className="rounded-full border border-line bg-surface px-4 py-2 text-sm w-full sm:w-64" />
-        <select value={unit} onChange={(e) => setUnit(e.target.value)} className="rounded-full border border-line bg-surface px-4 py-2 text-sm">
+        <input placeholder="Search name or ID" value={q} onChange={(e) => setQ(e.target.value)} className="filter w-full sm:w-64" />
+        <select value={unit} onChange={(e) => setUnit(e.target.value)} className="filter">
           <option value="">All units</option>{units.map((u) => <option key={u}>{u}</option>)}
         </select>
       </div>
@@ -61,7 +61,7 @@ export function PersonnelListPage() {
 
 export function Avatar({ name }: { name: string }) {
   const initials = name.split(/\s+/).map((s) => s[0]).slice(0, 2).join('').toUpperCase()
-  return <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-bold text-brand">{initials}</span>
+  return <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-bold text-brand-ink">{initials}</span>
 }
 
 export function PersonnelDetailPage() {

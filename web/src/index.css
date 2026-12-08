@@ -7,12 +7,20 @@
   --color-brand-soft: #efecfd;
   --color-ink: #1e1b26;
   --color-cta: #17151c;
-  --color-muted: #9a97a3;
+  --color-muted: #6f6b78;
   --color-line: #efebe6;
+  --color-field-line: #948e86;
+  /* Warna teks di atas chip pastel (kontras >= 4.5). Warna terang tetap untuk batang dan titik. */
+  --color-coral-ink: #a3461a;
+  --color-sky-ink: #2f63c9;
+  --color-ok-ink: #1f7a47;
+  --color-mustard-ink: #8a6a0e;
+  --color-danger-ink: #c42b31;
+  --color-brand-ink: #5a4bd6;
   --color-canvas: #fbf8f5;
   --color-sidebar: #f6f1ec;
   --color-surface: #ffffff;
-  --color-danger: #e5484d;
+  --color-danger: #c42b31;
   --color-ok: #3baa6b;
   --color-coral: #f2905f;
   --color-sky: #5b8def;
@@ -26,8 +34,10 @@ html, body, #root { height: 100%; }
 body { @apply bg-canvas text-ink antialiased; }
 
 @layer components {
-  .btn-primary { @apply inline-flex items-center justify-center gap-1 rounded-full bg-cta px-5 py-2 text-sm font-semibold text-white disabled:opacity-40; }
-  .btn-secondary { @apply inline-flex items-center justify-center gap-1 rounded-full border border-line bg-surface px-4 py-2 text-sm font-medium; }
-  .field { @apply w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm focus:outline-2 focus:outline-brand; }
+  .btn-primary { @apply min-h-11 md:min-h-9 inline-flex items-center justify-center gap-1 rounded-full bg-cta px-5 py-2 text-sm font-semibold text-white disabled:opacity-40; }
+  .btn-secondary { @apply min-h-11 md:min-h-9 inline-flex items-center justify-center gap-1 rounded-full border border-line bg-surface px-4 py-2 text-sm font-medium; }
+  .field { @apply min-h-11 w-full rounded-xl border border-field-line bg-surface px-3 py-2 text-sm focus:outline-2 focus:outline-brand; }
+  .link-btn { @apply inline-flex min-h-11 items-center -mx-2 px-2 text-sm; }
+  .filter { @apply min-h-11 rounded-full border border-field-line bg-surface px-4 py-2 text-sm; }
   .eyebrow { @apply text-[11px] font-semibold uppercase tracking-[0.12em] text-muted; }
 }

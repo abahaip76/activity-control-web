@@ -41,8 +41,8 @@ export default function MyTasksPage() {
       <PageHeader eyebrow="My Work" title="My Tasks" />
       <div className="mb-4 flex flex-wrap gap-2">
         <input placeholder="Search task or project" value={q} onChange={(e) => setQ(e.target.value)}
-          className="rounded-full border border-line bg-surface px-4 py-2 text-sm w-full sm:w-72" />
-        <select value={status} onChange={(e) => setStatus(e.target.value)} className="rounded-full border border-line bg-surface px-4 py-2 text-sm">
+          className="filter w-full sm:w-72" />
+        <select value={status} onChange={(e) => setStatus(e.target.value)} className="filter">
           <option value="open">Not done</option>
           <option value="all">All statuses</option>
           {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}

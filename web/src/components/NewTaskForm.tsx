@@ -72,7 +72,7 @@ export default function NewTaskForm({ workItemId, direct, onDone }: { workItemId
       {!direct && <label className="text-sm sm:col-span-2">Note for reviewer<input value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} className="field" /></label>}
       <div className="sm:col-span-2 flex items-center gap-3">
         <button disabled={save.isPending} className="btn-primary">{direct ? 'Create task' : 'Submit proposal'}</button>
-        <button type="button" onClick={onDone} className="text-sm text-muted">Cancel</button>
+        <button type="button" onClick={onDone} className="link-btn text-muted">Cancel</button>
         {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       </div>
     </form>

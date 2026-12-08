@@ -45,10 +45,10 @@ export default function ProjectDetailPage() {
 
       <TimeStats workItemId={id} />
 
-      <div className="mt-6 mb-4 flex gap-1 overflow-x-auto border-b border-line" role="tablist">
+      <div className="mt-6 mb-4 flex gap-2 overflow-x-auto border-b border-line" role="tablist">
         {TABS.map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} onClick={() => setParams({ tab: t }, { replace: true })}
-            className={'whitespace-nowrap px-3 py-2.5 text-sm -mb-px border-b-2 ' + (tab === t ? 'border-ink font-semibold' : 'border-transparent text-muted hover:text-ink')}>
+            className={'whitespace-nowrap px-3 py-3 text-sm -mb-px border-b-2 ' + (tab === t ? 'border-ink font-semibold' : 'border-transparent text-muted hover:text-ink')}>
             {t}
           </button>
         ))}

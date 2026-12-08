@@ -87,12 +87,12 @@ export default function AdminPage() {
       <PageHeader eyebrow="Admin" title="Administration" />
       <p className="mb-4 text-sm text-muted">{withEmail} of {all.length} personnel have an office email · {linked} have signed in.</p>
       <div className="mb-4 flex flex-wrap gap-2">
-        <input placeholder="Search name, ID or email" value={q} onChange={(e) => setQ(e.target.value)} className="rounded-full border border-line bg-surface px-4 py-2 text-sm w-full sm:w-64" />
-        <select value={filter} onChange={(e) => setFilter(e.target.value as 'all' | 'no-email')} className="rounded-full border border-line bg-surface px-4 py-2 text-sm">
+        <input placeholder="Search name, ID or email" value={q} onChange={(e) => setQ(e.target.value)} className="filter w-full sm:w-64" />
+        <select value={filter} onChange={(e) => setFilter(e.target.value as 'all' | 'no-email')} className="filter">
           <option value="no-email">Without email</option><option value="all">All personnel</option>
         </select>
       </div>
-      {msg && <p role="status" className={'mb-3 text-sm ' + (msg.ok ? 'text-ok' : 'text-danger')}>{msg.text}</p>}
+      {msg && <p role="status" className={'mb-3 text-sm ' + (msg.ok ? 'text-ok-ink' : 'text-danger')}>{msg.text}</p>}
       <Card>
         {!rows.length ? <Empty>No personnel match.</Empty> : (
           <ul className="divide-y divide-line">
@@ -111,12 +111,12 @@ export default function AdminPage() {
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                     {access.map((a) => (
-                      <span key={a.id} className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 font-semibold text-brand">
+                      <span key={a.id} className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 font-semibold text-brand-ink">
                         {ROLE_LABEL[a.role]}{a.org_unit_id && ` · ${unitCode.get(a.org_unit_id)}`}
-                        <button title="End this role today" onClick={() => { setMsg(null); endRole.mutate(a.id) }} className="ml-1 text-brand/60 hover:text-danger">×</button>
+                        <button title="End this role today" onClick={() => { setMsg(null); endRole.mutate(a.id) }} className="ml-1 -my-2 inline-flex min-h-8 min-w-8 items-center justify-center text-brand-ink/70 hover:text-danger">×</button>
                       </span>
                     ))}
-                    <button onClick={() => { setOpenRole(openRole === p.id ? null : p.id); setRoleForm({ role: 'viewer', unit: '' }) }} className="text-brand">+ role</button>
+                    <button onClick={() => { setOpenRole(openRole === p.id ? null : p.id); setRoleForm({ role: 'viewer', unit: '' }) }} className="link-btn text-brand">+ role</button>
                   </div>
                   {openRole === p.id && (
                     <div className="mt-2 flex flex-wrap items-center gap-2">

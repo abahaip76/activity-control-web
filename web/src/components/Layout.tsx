@@ -72,7 +72,7 @@ export default function Layout() {
             {items.map((i) => (
               <NavLink key={i.to} to={i.to} end={i.to === '/'} onClick={() => setOpen(false)} className={linkClass}>
                 <span>{i.label}</span>
-                {!!i.count && <span className="rounded-full bg-brand-soft px-2 text-xs font-semibold text-brand">{i.count}</span>}
+                {!!i.count && <span className="rounded-full bg-brand-soft px-2 text-xs font-semibold text-brand-ink">{i.count}</span>}
               </NavLink>
             ))}
           </div>
@@ -90,8 +90,8 @@ export default function Layout() {
                 <span className="truncate flex-1">{w.name}</span>
                 <span className="text-xs font-semibold text-muted tabular-nums">{Math.round(w.progress * 100)}%</span>
               </div>
-              <div className="mt-1.5 ml-4 h-1 rounded-full bg-[#ebe5df] overflow-hidden">
-                <div className={'h-full rounded-full ' + PROJECT_DOTS[i % PROJECT_DOTS.length]} style={{ width: Math.round(w.progress * 100) + '%' }} />
+              <div className="mt-1.5 ml-4 h-1 rounded-full bg-[#ddd5cc] overflow-hidden">
+                <div className="h-full rounded-full bg-brand" style={{ width: Math.round(w.progress * 100) + '%' }} />
               </div>
             </NavLink>
           ))}
@@ -107,12 +107,12 @@ export default function Layout() {
       {/* HP: bilah atas dengan tombol menu */}
       <header className="md:hidden sticky top-0 z-20 flex items-center justify-between bg-canvas/90 backdrop-blur px-4 py-3">
         <span className="font-extrabold">Activity Control</span>
-        <button onClick={() => setOpen((v) => !v)} aria-expanded={open} className="btn-secondary px-4 py-1.5">Menu</button>
+        <button onClick={() => setOpen((v) => !v)} aria-expanded={open} className="btn-secondary min-h-11 px-4 py-1.5">Menu</button>
       </header>
 
       <aside className={(open ? 'flex' : 'hidden') + (hidden ? ' md:hidden' : ' md:flex') + ' flex-col md:w-[260px] md:shrink-0 bg-sidebar md:rounded-[28px] md:h-[calc(100vh-24px)] md:sticky md:top-3 p-4 overflow-y-auto'}>
         <div className="hidden md:flex items-center gap-3 mb-6 px-2 pt-1">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-2 to-brand text-sm font-extrabold text-white">AC</span>
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand to-[#5a4bd6] text-sm font-extrabold text-white">AC</span>
           <div className="flex-1 min-w-0">
             <p className="font-extrabold leading-tight">Activity Control</p>
             <p className="text-xs text-muted">Engineering Services</p>
@@ -124,10 +124,10 @@ export default function Layout() {
         </div>
         <div className="flex-1">{nav}</div>
         <div className="mt-6 flex items-center gap-3 rounded-2xl bg-surface/70 p-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#fde9df] text-xs font-bold text-coral">{initials}</span>
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#fde9df] text-xs font-bold text-coral-ink">{initials}</span>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold truncate">{me?.nick_name || me?.full_name}</p>
-            <button onClick={signOut} className="text-xs text-muted hover:text-ink">Sign out</button>
+            <button onClick={signOut} className="link-btn text-muted hover:text-ink">Sign out</button>
           </div>
         </div>
       </aside>

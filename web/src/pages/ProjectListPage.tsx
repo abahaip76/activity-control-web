@@ -49,7 +49,7 @@ export default function ProjectListPage() {
     return true
   }), [list.data, q, status, category, customer, unit])
 
-  const sel = 'rounded-full border border-line bg-surface px-4 py-2 text-sm'
+  const sel = 'filter'
   return (
     <div>
       <PageHeader eyebrow="Workspace" title="Projects" />

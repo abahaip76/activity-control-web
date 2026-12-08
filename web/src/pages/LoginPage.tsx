@@ -57,7 +57,7 @@ export default function LoginPage() {
             <button disabled={busy} className="btn-primary w-full disabled:opacity-60">
               {busy ? 'Checking…' : 'Sign in'}
             </button>
-            <button type="button" onClick={() => { setStep('email'); setCode('') }} className="w-full text-sm text-muted">
+            <button type="button" onClick={() => { setStep('email'); setCode('') }} className="link-btn w-full justify-center mx-0 text-muted">
               Use another email
             </button>
           </form>
