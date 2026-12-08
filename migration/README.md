@@ -78,4 +78,5 @@ Ekspor 17 sumber (11.481 halaman), muat, dan transform berhasil. Semua jumlah co
 - Phase-Out PK-GLE: 889 task di Notion, 887 di aplikasi.
 - 206 task punya PIC yang tidak ikut migrasi (personel yang dilewati), 88 task tanpa project, 12 project tanpa PM.
 - Tidak ada Check List yang terdeteksi sebagai template; 3.140 baris semuanya item project.
-- Isi halaman: 257 halaman Notes, Management Notes dan Library yang berisi ikut sebagai markdown. Satu blok AI Notion tidak bisa dibaca lewat API dan ditandai di teksnya. 397 lampiran di dalam halaman belum dipindahkan.
+- Isi halaman: 257 halaman Notes, Management Notes dan Library yang berisi ikut sebagai markdown. Satu blok AI Notion tidak bisa dibaca lewat API dan ditandai di teksnya.
+- Lampiran: 430 file (393,6 MB, terbesar 30 MB) dan 209 tautan luar. File diunggah ke bucket privat `attachments` saat ekspor bila secret `SUPABASE_SERVICE_ROLE_KEY` diisi; tanpa secret itu lampiran hanya dicatat.

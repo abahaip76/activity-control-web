@@ -52,6 +52,7 @@ const db = new PGlite();
 await db.exec(`
 create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
 create schema auth; create table auth.users(id uuid primary key, email text);
+create schema storage; create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint); create table storage.objects(id uuid primary key default gen_random_uuid(), bucket_id text, name text); alter table storage.objects enable row level security;
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 create function auth.role() returns text language sql stable as $$ select nullif(current_setting('request.jwt.claim.role', true), '') $$;
 `);
@@ -330,8 +331,11 @@ await page('idea', 'i-1', { Idea: T('Dashboard OIL'), Status: ST('Executed'), Ta
 await db.query(`update stg_notion.pages set body_md = '## Agenda' || chr(10) || '- Kickoff', attachments = 2 where page_id = 'n-1'`);
 await db.query(`update stg_notion.pages set body_md = 'Rahasia manajemen' where page_id = 'mn-1'`);
 await db.query(`update stg_notion.pages set body_md = 'Ringkasan panduan' where page_id = 'lib-1'`);
-await db.query(`insert into stg_notion.files (source, page_id, name, kind, size_bytes) values
-  ('notes', 'n-1', 'notulen.pdf', 'file', 2097152), ('notes', 'n-1', 'drive', 'external', null)`);
+await db.query(`insert into stg_notion.files (source, page_id, name, kind, size_bytes, block_id, notion_key, storage_path, mime_type, url, property) values
+  ('notes', 'n-1', 'notulen.pdf', 'file', 2097152, 'blk1', 'n-1:blk1', 'notion/notes/n-1/blk1-notulen.pdf', 'application/pdf', null, null),
+  ('notes', 'n-1', 'drive', 'external', null, null, 'n-1:Files#0', null, null, 'https://drive.example/x', 'Files'),
+  ('project', 'p-1', 'LA.pdf', 'file', 1000, null, 'p-1:Related Files#0', null, null, null, 'Related Files')`);
+await db.query(`update stg_notion.pages set body_md = body_md || chr(10) || '[File: notulen.pdf — lampiran belum dipindahkan]' where page_id = 'n-1'`);
 const run3 = (await db.query('select * from stg_notion.transform_all()')).rows;
 console.log('   ', run3.slice(-22).map((r) => `${r.step}=${r.affected}`).join(', '));
 const tl = Object.fromEntries((await db.query(`select l.notion_id, p.full_name who, t.notion_id task, w.notion_id wi, l.source,
@@ -369,7 +373,7 @@ ok(nt['mn-1'].visibility === 'management' && nt['mn-1'].unit === 'TEL' && nt['mn
   'Management Notes: hanya untuk Head, unit TEL, tertaut ke project dan Management Task');
 ok(nt['mn-1'].remarks === 'Peserta: Arief Suwardiman, Hafid Pradhitya Jenie' && nt['mn-1'].tags.join() === 'Rakor TEL', 'Peserta rapat dan tag tersimpan');
 const bodies = Object.fromEntries((await db.query(`select notion_id, body_md from notes union all select notion_id, body_md from library_items`)).rows.map((r) => [r.notion_id, r.body_md]));
-ok(bodies['n-1'] === '## Agenda\n- Kickoff' && bodies['mn-1'] === 'Rahasia manajemen' && bodies['lib-1'] === 'Ringkasan panduan', 'Isi halaman Notes, Management Notes dan Library ikut sebagai markdown');
+ok(bodies['n-1'].startsWith('## Agenda\n- Kickoff') && bodies['mn-1'] === 'Rahasia manajemen' && bodies['lib-1'] === 'Ringkasan panduan', 'Isi halaman Notes, Management Notes dan Library ikut sebagai markdown');
 const lib = (await db.query(`select l.categories, p.full_name who, (select count(*)::int from library_work_items x where x.library_item_id=l.id) wi from library_items l join personnel p on p.id=l.submitted_by`)).rows[0];
 ok(lib.who === 'Arief Suwardiman' && lib.wi === 1 && lib.categories.join() === 'Procedure', 'Library: pengirim, kategori, project');
 const idea = (await db.query(`select i.status, i.archived, t.notion_id task, p.full_name who from ideas i left join tasks t on t.id=i.task_id left join personnel p on p.id=i.submitted_by`)).rows[0];
@@ -404,6 +408,13 @@ ok(st['Progress project beda dari Notion'] === 'OK', 'Laporan: progress p-1 coco
 for (const k of ['Milestone', 'Billing', 'Check List (template)', 'Check List (item project)', 'Internal Findings', 'PICA', 'Notes', 'Management Notes', 'Library', 'Ideas'])
   ok(st[k] === 'OK', `Laporan: ${k} cocok`, st[k]);
 ok(st['Isi halaman Notes, Management Notes dan Library'] === 'OK' && st['Lampiran di isi halaman (belum dipindahkan)'] === 'INFO', 'Laporan: isi halaman cocok, lampiran tercatat');
+const att = Object.fromEntries((await db.query(`select notion_key, entity_table, storage_path, external_url, mime_type from attachments`)).rows.map((r) => [r.notion_key, r]));
+ok(att['n-1:blk1']?.entity_table === 'notes' && att['n-1:blk1'].storage_path === 'notion/notes/n-1/blk1-notulen.pdf' && att['n-1:blk1'].mime_type === 'application/pdf',
+  'File yang sudah di Storage tercatat sebagai lampiran notes', JSON.stringify(att));
+ok(att['n-1:Files#0']?.external_url === 'https://drive.example/x' && att['n-1:Files#0'].storage_path === null, 'Tautan luar tercatat sebagai tautan');
+ok(!att['p-1:Related Files#0'], 'File yang belum terunggah tidak dicatat');
+ok((await db.query(`select body_md from notes where notion_id = 'n-1'`)).rows[0].body_md.includes('notulen.pdf — lihat lampiran]'), 'Penanda di isi halaman diganti setelah file terunggah');
+ok(st['Lampiran: file tersimpan di Storage'] === 'CEK' && st['Lampiran: tautan luar'] === 'OK' && st['Catatan transform: attachment'] === 'CEK', 'Laporan: file yang belum terunggah terdeteksi');
 ok(st['Lampiran: notes'] === 'INFO' && st['Lampiran: total file di Notion'] === 'INFO', 'Laporan: lampiran per sumber dan total ukuran');
 ok(st['Time log'] === 'CEK' && st['Activity Progress'] === 'CEK', 'Laporan: time log dan Activity Progress yang tidak ikut terdeteksi');
 

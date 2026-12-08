@@ -41,9 +41,10 @@ async function load(client, dir) {
     await client.query('delete from stg_notion.files');
     for (let i = 0; i < lines.length; i += BATCH) {
       await client.query(
-        `insert into stg_notion.files (source, page_id, property, block_id, block_type, name, kind, url, size_bytes)
+        `insert into stg_notion.files (source, page_id, property, block_id, block_type, name, kind, url, size_bytes,
+                                       storage_path, mime_type, notion_key)
          select f->>'source', f->>'page_id', f->>'property', f->>'block_id', f->>'block_type', f->>'name',
-                f->>'kind', f->>'url', (f->>'size_bytes')::bigint
+                f->>'kind', f->>'url', (f->>'size_bytes')::bigint, f->>'storage_path', f->>'mime_type', f->>'notion_key'
          from jsonb_array_elements($1::jsonb) f`,
         [`[${lines.slice(i, i + BATCH).join(',')}]`]
       );

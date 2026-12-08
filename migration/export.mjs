@@ -77,9 +77,9 @@ export function propertyFiles(page) {
   const out = [];
   for (const [name, prop] of Object.entries(page.properties || {})) {
     if (prop.type !== 'files') continue;
-    for (const f of prop.files || []) {
-      out.push({ property: name, name: f.name, kind: f.type, url: f.file?.url || f.external?.url || null });
-    }
+    (prop.files || []).forEach((f, index) => {
+      out.push({ property: name, index, name: f.name, kind: f.type, url: f.file?.url || f.external?.url || null });
+    });
   }
   return out;
 }
@@ -96,7 +96,43 @@ export async function fileSize(url, fetchImpl = fetch) {
   }
 }
 
-export async function exportSource(client, dataSourceId, onPage, complete = [], withBody = false, onFile = null) {
+// Unggah lampiran ke Supabase Storage. Alamat project diturunkan dari SUPABASE_DB_URL
+// (postgres.<ref>@...) dan kuncinya dari SUPABASE_SERVICE_ROLE_KEY. Tanpa kunci, lampiran hanya dicatat.
+export function storagePath(source, pageId, f) {
+  const safe = (x) => String(x ?? '').normalize('NFKD').replace(/[^\w.-]+/g, '_').replace(/_+/g, '_').slice(0, 100) || 'lampiran';
+  const slot = f.block_id ? f.block_id : `${safe(f.property)}-${f.index}`;
+  return `notion/${source}/${pageId}/${slot}-${safe(f.name)}`;
+}
+
+export function makeStorage({ projectUrl, key, existing = new Set(), fetchImpl = fetch, maxBytes = 50 * 1024 * 1024 }) {
+  const headers = { apikey: key, ...(key.startsWith('eyJ') ? { Authorization: `Bearer ${key}` } : {}) };
+  async function put(path, url) {
+    if (existing.has(path)) return { skipped: true };
+    let lastError;
+    for (let attempt = 1; attempt <= 4; attempt++) {
+      try {
+        const src = await fetchImpl(url);
+        if (!src.ok) throw new Error(`unduh dari Notion ${src.status}`);
+        const buf = Buffer.from(await src.arrayBuffer());
+        if (buf.length > maxBytes) throw new Error(`file ${Math.round(buf.length / 1048576)} MB melebihi batas`);
+        const type = src.headers.get('content-type') || 'application/octet-stream';
+        const res = await fetchImpl(`${projectUrl}/storage/v1/object/attachments/${path.split('/').map(encodeURIComponent).join('/')}`, {
+          method: 'POST', headers: { ...headers, 'content-type': type, 'x-upsert': 'true' }, body: buf,
+        });
+        if (!res.ok) throw new Error(`unggah ke Storage ${res.status}: ${(await res.text()).slice(0, 200)}`);
+        existing.add(path);
+        return { mime_type: type, size_bytes: buf.length };
+      } catch (e) {
+        lastError = e;
+        await new Promise((r) => setTimeout(r, attempt * 1000));
+      }
+    }
+    return { error: lastError.message };
+  }
+  return { put };
+}
+
+export async function exportSource(client, dataSourceId, onPage, complete = [], withBody = false, onFile = null, storage = null, source = null) {
   let cursor;
   let count = 0;
   do {
@@ -108,8 +144,18 @@ export async function exportSource(client, dataSourceId, onPage, complete = [], 
       if (onFile && !(page.archived || page.in_trash)) {
         const files = [...propertyFiles(page), ...(content?.files || []).map((f) => ({ ...f, property: null }))];
         for (const f of files) {
-          const size = f.kind === 'file' && f.url ? await fileSize(f.url) : null;
-          onFile({ page_id: page.id, ...f, url: f.kind === 'external' ? f.url : null, size_bytes: size });
+          const notion_key = `${page.id}:${f.block_id || `${f.property}#${f.index}`}`;
+          let extra = {};
+          if (f.kind === 'file' && f.url) {
+            if (storage) {
+              const path = storagePath(source, page.id, f);
+              const r = await storage.put(path, f.url);
+              extra = r.error ? { upload_error: r.error } : { storage_path: path, ...(r.skipped ? {} : r) };
+              if (r.error) console.log(`gagal unggah ${path}: ${r.error}`);
+            }
+            if (extra.size_bytes == null) extra.size_bytes = await fileSize(f.url);
+          }
+          onFile({ page_id: page.id, ...f, notion_key, url: f.kind === 'external' ? f.url : null, size_bytes: null, ...extra });
         }
       }
       onPage({
@@ -152,11 +198,25 @@ async function main() {
   if (missing.length) throw new Error(`${missing.length} sumber belum bisa dibaca koneksi Notion: ${missing.join(', ')}`);
 
   const fileOut = fs.createWriteStream(path.join(outDir, 'files.ndjson'));
+  let storage = null;
+  if (process.env.SUPABASE_SERVICE_ROLE_KEY && process.env.SUPABASE_DB_URL) {
+    const ref = process.env.SUPABASE_DB_URL.match(/postgres\.([a-z0-9]+)[:@]/)?.[1];
+    if (!ref) throw new Error('Kode project tidak terbaca dari SUPABASE_DB_URL');
+    const { default: pg } = await import('pg');
+    const db = new pg.Client({ connectionString: process.env.SUPABASE_DB_URL });
+    await db.connect();
+    const { rows } = await db.query(`select name from storage.objects where bucket_id = 'attachments'`);
+    await db.end();
+    storage = makeStorage({ projectUrl: `https://${ref}.supabase.co`, key: process.env.SUPABASE_SERVICE_ROLE_KEY, existing: new Set(rows.map((r) => r.name)) });
+    console.log(`lampiran akan diunggah ke Storage project ${ref} (${rows.length} file sudah ada)`);
+  } else {
+    console.log('SUPABASE_SERVICE_ROLE_KEY belum diisi: lampiran hanya dicatat, tidak diunggah');
+  }
   for (const [name, { id, complete, body }] of Object.entries(sources)) {
     const file = path.join(outDir, `${name}.jsonl`);
     const out = fs.createWriteStream(file);
     const n = await exportSource(client, id, (page) => out.write(JSON.stringify(page) + '\n'), complete, Boolean(body),
-      (f) => { fileOut.write(JSON.stringify({ source: name, ...f }) + '\n'); });
+      (f) => { fileOut.write(JSON.stringify({ source: name, ...f }) + '\n'); }, storage, name);
     await new Promise((r) => out.end(r));
     summary[name] = n;
     console.log(`${name.padEnd(18)} ${String(n).padStart(6)} halaman`);

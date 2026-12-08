@@ -1,6 +1,6 @@
 // Uji konversi isi halaman Notion ke markdown, memakai klien Notion tiruan.
 import { pageMarkdown, richText } from '../migration/notion-markdown.mjs';
-import { propertyFiles, fileSize } from '../migration/export.mjs';
+import { propertyFiles, fileSize, storagePath, makeStorage } from '../migration/export.mjs';
 
 let pass = 0, fail = 0;
 function ok(cond, name, detail) {
@@ -116,6 +116,27 @@ const fakeFetch = async (url, opt) => ({
 });
 ok(await fileSize('https://s3/x', fakeFetch) === 123456, 'Ukuran file dibaca dari Content-Range');
 ok(await fileSize('https://s3/x', async () => { throw new Error('putus'); }) === null, 'Gagal membaca ukuran tidak menghentikan ekspor');
+
+ok(storagePath('library', 'pg1', { block_id: 'b9', name: 'Laporan Akhir (rev 2).pdf' }) === 'notion/library/pg1/b9-Laporan_Akhir_rev_2_.pdf'
+  && storagePath('project', 'pg2', { property: 'Related Files', index: 1, name: 'LA.pdf' }) === 'notion/project/pg2/Related_Files-1-LA.pdf',
+  'Alamat file di Storage aman dan unik per blok atau properti');
+
+console.log('\n# Unggah ke Storage');
+const sent = [];
+const stFetch = async (url, opt = {}) => {
+  if (url.startsWith('https://notion')) return { ok: true, status: 200, headers: new Map([['content-type', 'application/pdf']]), arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer };
+  sent.push({ url, opt });
+  return { ok: true, status: 200, text: async () => '' };
+};
+const st = makeStorage({ projectUrl: 'https://abc.supabase.co', key: 'sb_secret_x', existing: new Set(['notion/a/ada.pdf']), fetchImpl: stFetch });
+const up = await st.put('notion/a/b c.pdf', 'https://notion/file');
+ok(up.size_bytes === 3 && up.mime_type === 'application/pdf' && sent[0].url === 'https://abc.supabase.co/storage/v1/object/attachments/notion/a/b%20c.pdf'
+  && sent[0].opt.headers.apikey === 'sb_secret_x' && !sent[0].opt.headers.Authorization && sent[0].opt.headers['x-upsert'] === 'true',
+  'File diunduh dari Notion lalu diunggah ke bucket attachments', JSON.stringify(sent[0]?.opt?.headers));
+const skip = await st.put('notion/a/ada.pdf', 'https://notion/file');
+ok(skip.skipped && sent.length === 1, 'File yang sudah ada di Storage tidak diunggah ulang');
+const big = makeStorage({ projectUrl: 'https://abc.supabase.co', key: 'k', fetchImpl: stFetch, maxBytes: 2 });
+ok((await big.put('notion/x.pdf', 'https://notion/f')).error?.includes('melebihi'), 'File di atas batas ukuran dilaporkan, tidak diunggah');
 
 console.log(`\n${pass} lulus, ${fail} gagal`);
 if (fail) process.exit(1);

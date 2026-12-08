@@ -33,6 +33,7 @@ supabase/
     20261208040531_progress_type_status_constraint.sql  tipe progress ketiga: status (porsi task Done)
     20261208040602_progress_type_status.sql  hitungan progress status di view dan transform
     20261208041037_staging_notion_lampiran.sql  daftar lampiran Notion dan ukurannya
+    20261208044857_lampiran_storage.sql  bucket Storage attachments, lampiran Notion ke public.attachments
   seed/
     master_admin.sql                          Master Admin pertama
     heads.sql                                 Head TEL dan TED (setelah transform personel)
