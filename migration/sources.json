@@ -30,15 +30,25 @@
   },
   "pica": {
     "id": "901a2b8a-59a6-4d7e-b03d-e64629163338",
-    "complete": []
+    "complete": [
+      "Project"
+    ]
   },
   "notes": {
     "id": "1919d5ae-202a-41ed-b3fd-a3edcafd8bfe",
-    "complete": []
+    "complete": [
+      "Project Related",
+      "Related PICA"
+    ]
   },
   "management_notes": {
     "id": "cd388303-ed49-4e51-97c0-8df72d9b5533",
-    "complete": []
+    "complete": [
+      "Project",
+      "Task",
+      "Assignment",
+      "Attendees"
+    ]
   },
   "management_assignment": {
     "id": "09d02bfb-6006-4b53-9e52-635b19824489",
@@ -52,15 +62,23 @@
   },
   "internal_finding": {
     "id": "25d37c0a-5c48-8075-ae13-000b362bd721",
-    "complete": []
+    "complete": [
+      "Check List"
+    ]
   },
   "milestone": {
     "id": "ff730256-3ecc-48a3-a1bd-693ef1e199c8",
-    "complete": []
+    "complete": [
+      "TEL Task",
+      "Blocked by",
+      "Blocking"
+    ]
   },
   "library": {
     "id": "333876a9-6ae2-4eec-ad05-37a33276381f",
-    "complete": []
+    "complete": [
+      "Project Related"
+    ]
   },
   "billing": {
     "id": "24e37c0a-5c48-8099-9221-000bedf866f3",

@@ -274,6 +274,97 @@ ok(lastIss.filter((i) => i.entity === 'management_task' && i.issue.includes('tan
 await db.query(`delete from work_item_members m using personnel p where p.id=m.personnel_id and p.full_name='Hafid Pradhitya Jenie'`);
 await db.query('select * from stg_notion.transform_all()');
 
+console.log('\n# Tahap 3: time log, milestone, catatan project, PICA, notes, library, ideas');
+const U_ARIEF = '123bbb7c-c836-4baa-8a42-bf63940bfc23', U_HAFID = 'a86732e4-c07a-4b4a-bb8d-9f957fc10368';
+const URL_ = (v) => ({ type: 'url', url: v });
+await page('time_log', 'tl-1', { 'Detailed Activity': T('Cek AD'), Task: REL('t-1'), 'Triggered by': PPL(U_ARIEF), Status: ST('Done'),
+  'Task Start': D('2025-05-05T08:00:00.000+07:00'), 'Task End': D('2025-05-05T10:00:00.000+07:00') });
+await page('time_log', 'tl-2', { 'Detailed Activity': T('Tanpa orang'), Task: REL('t-2'), 'Triggered by': PPL(),
+  'Task Start': D('2025-05-05T08:00:00.000+07:00'), 'Task End': D('2025-05-05T09:00:00.000+07:00') });
+await page('time_log', 'tl-3', { 'Detailed Activity': T('Rapat project'), 'Project Related': REL('p-1'), 'Triggered by': PPL(U_HAFID),
+  'Task Start': D('2025-05-06T13:00:00.000+07:00'), 'Task End': D('2025-05-06T14:30:00.000+07:00') });
+await page('time_log', 'tl-4', { 'Detailed Activity': T('Masih jalan'), Task: REL('t-1'), 'Triggered by': PPL(U_ARIEF), Status: ST('Running'),
+  'Task Start': D('2025-05-07T08:00:00.000+07:00') });
+await page('time_log', 'tl-5', { 'Detailed Activity': T('Terbalik'), Task: REL('t-1'), 'Triggered by': PPL(U_ARIEF),
+  'Task Start': D('2025-05-08T10:00:00.000+07:00'), 'Task End': D('2025-05-08T09:00:00.000+07:00') });
+await page('milestone', 'm-1', { Milestone: T('Document review'), Project: REL('p-1'), No: N(1), Status: ST('In progress'),
+  'Plan Date': D('2025-05-01', '2025-05-20'), UIC: MS('TEL'), 'TEL Task': REL('t-1', 't-2') });
+await page('milestone', 'm-2', { Milestone: T('Sub review'), Project: REL('p-1'), 'Parent item': REL('m-1'), 'Blocked by': REL('m-1'), 'Actual Date': D('2025-05-21') });
+await page('milestone', 'm-3', { Milestone: T('Beda project'), Project: REL('p-2'), 'Parent item': REL('m-1') });
+await page('milestone', 'm-4', { Milestone: T('Siklus A'), Project: REL('p-1'), 'Parent item': REL('m-5') });
+await page('milestone', 'm-5', { Milestone: T('Siklus B'), Project: REL('p-1'), 'Parent item': REL('m-4') });
+await page('activity_progress', 'ap-1', { 'Progress Date': T('10 Mei'), Project: REL('p-1'), 'Date updated': D('2025-05-10'), Progress: N(0.5), 'Total MH': N(40) });
+await page('activity_progress', 'ap-2', { 'Progress Date': T('Tanpa project'), Progress: N(0.2) });
+await page('billing', 'b-1', { 'Billing Description': T('Termin 1'), Project: REL('p-1'), 'Billing Status': ST('Billed'),
+  'Billing Periode': D('2025-06-01', '2025-06-30'), 'Billed Revenue': N(7500), 'SO Number': R('SO-1') });
+await page('billing', 'b-2', { 'Billing Description': T('Tanpa project'), 'Billing Status': ST('Prepare COGS') });
+await page('checklist', 'ck-t', { Title: T('Lease agreement'), 'Related to Category (Prerequisites)': REL('k-phin'), 'Checklist Code': R('DOC-01'),
+  'Checklist Category': S('Documents'), Priority: S('Mandatory'), 'Project Relation': REL(), Task: REL() });
+await page('checklist', 'ck-1', { Title: T('Lease agreement'), 'Project Relation': REL('p-1'), 'Checklist Code': R('DOC-01'), Status: ST('Submitted'),
+  'A/C Reg or ESN': S('PK-GUK'), Required: CB(true), Provided: CB(true), 'Date Provided': D('2025-05-09'), Task: REL() });
+await page('checklist', 'ck-2', { Title: T('Dari task'), Task: REL('t-1'), 'Project Relation': REL() });
+await page('checklist', 'ck-3', { Title: T('Lepas'), 'Project Relation': REL(), Task: REL() });
+await page('internal_finding', 'f-1', { Findings: T('Dokumen kurang tanda tangan'), Project: REL('p-1'), 'Finding by': PPL(U_HAFID),
+  'Check List': REL('ck-1'), Status: ST('Followed Up') });
+await page('pica', 'pc-1', { 'Problem Description': T('Komponen HT kurang dokumen'), Project: REL('p-1', 'p-2'), Category: S('General'), Tag: MS('OIL'),
+  Status: ST('In progress'), LInk: URL_('https://contoh.id/x'), Highlight: CB(true), 'Comments by Garuda': R('OK'), 'Raised Date': D('2025-05-03') }, U_ARIEF);
+await page('notes', 'n-1', { Subject: T('Kickoff'), Category: S('Meeting Notes'), 'Project Related': REL('p-1'), 'Related PICA': REL('pc-1'),
+  UIC: MS('TEL-2'), Date: D('2025-05-02T09:00:00.000+07:00') }, U_ARIEF);
+await page('management_notes', 'mn-1', { Name: T('Rakor TEL Mei'), Category: S('Meeting Note'), Tags: MS('Rakor TEL'),
+  Attendees: PPL(U_ARIEF, U_HAFID), Assignment: REL('a-1'), Project: REL('p-1'), Task: REL() }, 'u-viona');
+await page('library', 'lib-1', { Name: T('IATA guidance'), 'Submited by': PPL(U_ARIEF), 'Project Related': REL('p-1'), Category: MS('Procedure'), Tags: MS('IATA') });
+await page('idea', 'i-1', { Idea: T('Dashboard OIL'), Status: ST('Executed'), Task: REL('t-1'), Archieve: CB(true), Topics: MS('Dashboard'), 'Submitted by': PPL(U_HAFID) });
+
+const run3 = (await db.query('select * from stg_notion.transform_all()')).rows;
+console.log('   ', run3.slice(-22).map((r) => `${r.step}=${r.affected}`).join(', '));
+const tl = Object.fromEntries((await db.query(`select l.notion_id, p.full_name who, t.notion_id task, w.notion_id wi, l.source,
+  extract(epoch from l.ended_at - l.started_at)/60 menit from time_logs l join personnel p on p.id=l.personnel_id
+  left join tasks t on t.id=l.task_id left join work_items w on w.id=l.work_item_id`)).rows.map((r) => [r.notion_id, r]));
+ok(Object.keys(tl).sort().join() === 'tl-1,tl-3', 'Hanya time log lengkap yang masuk', Object.keys(tl).join());
+ok(tl['tl-1'].who === 'Arief Suwardiman' && tl['tl-1'].task === 't-1' && Number(tl['tl-1'].menit) === 120 && tl['tl-1'].source === 'migration', 'Time log: orang, task, durasi, sumber migrasi');
+ok(tl['tl-3'].wi === 'p-1' && tl['tl-3'].task === null, 'Time log tanpa task tercatat ke project');
+const ms = Object.fromEntries((await db.query(`select m.notion_id, m.status, m.seq_no, par.notion_id parent, m.uic, m.actual_date
+  from milestones m left join milestones par on par.id=m.parent_id`)).rows.map((r) => [r.notion_id, r]));
+ok(ms['m-1'].status === 'In progress' && ms['m-1'].seq_no === 1 && ms['m-1'].uic.join() === 'TEL', 'Milestone: status, nomor, UIC');
+ok(ms['m-2'].parent === 'm-1' && ms['m-3'].parent === null, 'Parent milestone dipasang; yang beda project tidak');
+ok([ms['m-4'].parent, ms['m-5'].parent].filter(Boolean).length === 1, 'Siklus parent milestone diputus');
+ok((await db.query(`select count(*)::int n from milestone_tasks`)).rows[0].n === 2 &&
+   (await db.query(`select count(*)::int n from milestone_dependencies`)).rows[0].n === 1, 'Task milestone dan dependensi milestone terbawa');
+const apr = (await db.query(`select r.notion_id, r.report_date, r.progress from progress_reports r`)).rows;
+ok(apr.length === 1 && Number(apr[0].progress) === 0.5 && new Date(apr[0].report_date).toISOString().startsWith('2025-05-10'), 'Activity Progress masuk; yang tanpa project dicatat', JSON.stringify(apr));
+const bl = Object.fromEntries((await db.query(`select b.notion_id, b.status, b.billed_revenue, w.notion_id wi from billings b left join work_items w on w.id=b.work_item_id`)).rows.map((r) => [r.notion_id, r]));
+ok(bl['b-1'].status === 'Billed' && Number(bl['b-1'].billed_revenue) === 7500 && bl['b-1'].wi === 'p-1' && bl['b-2'].wi === null, 'Billing masuk, termasuk yang tanpa project');
+const ckt = (await db.query(`select t.code, k.name cat from checklist_templates t join categories k on k.id=t.category_id`)).rows;
+ok(ckt.length === 1 && ckt[0].code === 'DOC-01' && ckt[0].cat === 'Phase In', 'Check list tanpa project tapi terkait kategori menjadi template');
+const cki = Object.fromEntries((await db.query(`select c.notion_id, c.status, c.required, w.notion_id wi, a.code asset, (c.template_id is not null) tpl
+  from checklist_items c left join work_items w on w.id=c.work_item_id left join assets a on a.id=c.asset_id`)).rows.map((r) => [r.notion_id, r]));
+ok(cki['ck-1'].status === 'Submitted' && cki['ck-1'].required && cki['ck-1'].asset === 'PK-GUK' && cki['ck-1'].tpl, 'Item check list: status, aset, terhubung ke template lewat kode');
+ok(cki['ck-2'].wi === 'p-1' && cki['ck-3'].wi === null, 'Item dari task ikut project task-nya; item lepas tetap masuk');
+const fd = (await db.query(`select f.status, p.full_name who, (select count(*)::int from finding_checklist_items x where x.finding_id=f.id) ck from internal_findings f join personnel p on p.id=f.found_by`)).rows[0];
+ok(fd.status === 'Followed Up' && fd.who === 'Hafid Pradhitya Jenie' && fd.ck === 1, 'Internal finding: status, penemu, tautan check list');
+const pc = (await db.query(`select p.*, per.full_name creator, (select count(*)::int from pica_work_items x where x.pica_id=p.id) wi from pica p left join personnel per on per.id=p.created_by`)).rows[0];
+ok(pc.status === 'In progress' && pc.link === 'https://contoh.id/x' && pc.highlight && pc.operator_comments === 'OK' && pc.wi === 2 && pc.creator === 'Arief Suwardiman',
+  'PICA: status, link, highlight, komentar operator, dua project, pembuat');
+const nt = Object.fromEntries((await db.query(`select n.notion_id, n.category, n.source, n.visibility, u.code unit, n.tags, n.remarks,
+  (select count(*)::int from note_links l where l.note_id=n.id) links from notes n left join org_units u on u.id=n.org_unit_id`)).rows.map((r) => [r.notion_id, r]));
+ok(nt['n-1'].category === 'Meeting Note' && nt['n-1'].source === 'notion_notes' && nt['n-1'].visibility === 'normal' && nt['n-1'].links === 2, 'Notes: kategori dinormalkan, tertaut ke project dan PICA');
+ok(nt['mn-1'].visibility === 'management' && nt['mn-1'].unit === 'TEL' && nt['mn-1'].source === 'notion_management' && nt['mn-1'].links === 2,
+  'Management Notes: hanya untuk Head, unit TEL, tertaut ke project dan Management Task');
+ok(nt['mn-1'].remarks === 'Peserta: Arief Suwardiman, Hafid Pradhitya Jenie' && nt['mn-1'].tags.join() === 'Rakor TEL', 'Peserta rapat dan tag tersimpan');
+const lib = (await db.query(`select l.categories, p.full_name who, (select count(*)::int from library_work_items x where x.library_item_id=l.id) wi from library_items l join personnel p on p.id=l.submitted_by`)).rows[0];
+ok(lib.who === 'Arief Suwardiman' && lib.wi === 1 && lib.categories.join() === 'Procedure', 'Library: pengirim, kategori, project');
+const idea = (await db.query(`select i.status, i.archived, t.notion_id task, p.full_name who from ideas i left join tasks t on t.id=i.task_id left join personnel p on p.id=i.submitted_by`)).rows[0];
+ok(idea.status === 'Executed' && idea.archived && idea.task === 't-1' && idea.who === 'Hafid Pradhitya Jenie', 'Ideas: status, arsip, task, pengirim');
+const iss3 = (await db.query(`select entity, issue from stg_notion.issues where run_id = (select max(id) from stg_notion.runs where step='transform')`)).rows;
+ok(['tanpa orang', 'tanpa jam selesai', 'tidak setelah'].every((k) => iss3.some((i) => i.entity === 'time_log' && i.issue.includes(k))), 'Time log yang tidak ikut dicatat dengan alasannya');
+ok(iss3.some((i) => i.entity === 'milestone' && i.issue.includes('siklus')) && iss3.some((i) => i.entity === 'activity_progress'), 'Siklus milestone dan Activity Progress tanpa project dicatat');
+
+await db.query('select * from stg_notion.transform_all()');
+const cnt = async (t) => (await db.query(`select count(*)::int n from ${t}`)).rows[0].n;
+ok(await cnt('time_logs') === 2 && await cnt('milestones') === 5 && await cnt('note_links') === 4 && await cnt('pica_work_items') === 2 && await cnt('checklist_items') === 3,
+  'Transform tahap 3 diulang: tidak ada baris ganda');
+ok(await cnt('notification_outbox') === 0, 'Tetap tidak ada notifikasi selama migrasi');
+
 console.log('\n# Laporan validasi');
 const rep = (await db.query('select * from stg_notion.validation_report()')).rows;
 for (const r of rep) console.log(`    ${r.status.padEnd(4)} ${r.pemeriksaan}: notion=${r.notion ?? '-'} app=${r.aplikasi ?? '-'}${r.rincian ? ' | ' + r.rincian.slice(0, 90) : ''}`);
@@ -288,6 +379,9 @@ ok(rep.find((r) => r.pemeriksaan === 'Personel digabung (keputusan)')?.rincian?.
 for (const k of ['Customer', 'Kategori', 'Project', 'Anggota project', 'Task', 'Management Task']) ok(st[k] === 'OK', `Laporan: ${k} cocok`, st[k]);
 ok(st['Jumlah task per project beda'] === 'CEK', 'Laporan: beda jumlah task per project terdeteksi (p-2: Notion 1, app 3)');
 ok(st['Progress project beda dari Notion'] === 'OK', 'Laporan: progress p-1 cocok dengan Notion (62,5%) dan p-2 manual 100%');
+for (const k of ['Milestone', 'Billing', 'Check List (template)', 'Check List (item project)', 'Internal Findings', 'PICA', 'Notes', 'Management Notes', 'Library', 'Ideas'])
+  ok(st[k] === 'OK', `Laporan: ${k} cocok`, st[k]);
+ok(st['Time log'] === 'CEK' && st['Activity Progress'] === 'CEK', 'Laporan: time log dan Activity Progress yang tidak ikut terdeteksi');
 
 console.log(`\n${pass} lulus, ${fail} gagal`);
 process.exit(fail ? 1 : 0);
