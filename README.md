@@ -39,12 +39,14 @@ supabase/
     master_admin.sql                          Master Admin pertama
     heads.sql                                 Head TEL dan TED (setelah transform personel)
 migration/                                    ekspor Notion, muat staging, transform (lihat migration/README.md)
+  notion-markdown.mjs                         isi halaman Notion menjadi markdown
 .github/workflows/migrasi-notion.yml          menjalankan migrasi dari GitHub Actions
 docs/
   akses-per-peran.md                          matriks akses yang ditegakkan dan keputusan yang masih terbuka
 tests/
   rls.test.mjs                                uji akses per peran (PGlite)
-  migration.test.mjs                          uji ekspor dan transform migrasi; jalankan semua: cd tests && npm install && npm test
+  migration.test.mjs                          uji ekspor dan transform migrasi
+  markdown.test.mjs                           uji isi halaman ke markdown dan lampiran; jalankan semua: cd tests && npm install && npm test
 ```
 
 Nama file migrasi mengikuti versi yang tercatat di `supabase_migrations.schema_migrations` pada project `ac-dev`, supaya `supabase db push` tidak menjalankan ulang migrasi yang sudah ada.

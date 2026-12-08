@@ -23,7 +23,7 @@ Semua 17 data source diekspor, dimuat ke staging (`sources.json`) dan sudah puny
 
 1. **Integrasi Notion.** Buka notion.so/profile/integrations, buat integrasi internal bernama `Activity Control Export` dengan kemampuan *Read content* saja. Salin tokennya. Lalu di halaman Notion **Activity Control** dan **MANTEL** (wadah data manajemen di Notion): menu `...` → *Connections* → tambahkan integrasi itu.
 2. **Connection string Supabase.** Dashboard project → *Connect* → *Session pooler*. Salin URI-nya dan ganti `[YOUR-PASSWORD]` dengan password database.
-3. **Secret GitHub.** Repo → *Settings* → *Environments* → buat environment `dev` (dan nanti `prod`). Di masing-masing isi secret `NOTION_TOKEN` dan `SUPABASE_DB_URL`.
+3. **Secret GitHub.** Repo → *Settings* → *Environments* → buat environment `dev` (dan nanti `prod`). Di masing-masing isi secret `NOTION_TOKEN`, `SUPABASE_DB_URL` dan `SUPABASE_SERVICE_ROLE_KEY` (secret key `sb_secret_`, dipakai untuk mengunggah lampiran ke Storage; tanpa secret ini lampiran hanya dicatat).
 
 ## Menjalankan
 
@@ -65,7 +65,7 @@ Aturan kode unit: kode bertanda hubung (TEL-2) jadi department di bawah TEL, kod
 
 ## Uji
 
-`tests/migration.test.mjs` menguji ekspor dengan API Notion tiruan (paging, relasi panjang, batas 429) dan transform personel/unit di PGlite, termasuk pengulangan dan penggabungan.
+`tests/migration.test.mjs` menguji ekspor dengan API Notion tiruan (paging, relasi panjang, batas 429) dan transform personel/unit di PGlite, termasuk pengulangan dan penggabungan. `tests/markdown.test.mjs` menguji pengubahan isi halaman Notion ke markdown, daftar lampiran dan unggah ke Storage.
 
 ## Rehearsal pertama dengan data asli (8 Des 2026, ac-dev)
 
