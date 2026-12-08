@@ -75,6 +75,18 @@ ok(md === expect, 'Judul, paragraf, daftar bertingkat, to-do, tautan, tabel, kol
 ok(attachments === 1, 'Lampiran dihitung');
 ok(calls === 5, 'Hanya blok yang punya anak yang dibaca ulang', `panggilan ${calls}`);
 
+// Blok yang anaknya ditolak API (misalnya ai_block) tidak menghentikan ekspor
+const errClient = {
+  async call(method, url) {
+    const id = url.match(/\/blocks\/([^/]+)\/children/)[1];
+    if (id === 'ai') throw new Error('Notion 400 validation_error: Block type ai_block is not supported via the API');
+    return { results: id === 'pg2' ? [blk('ai', 'ai_block', {}, true), blk('pp', 'paragraph', { rich_text: [rt('Sesudah')] })] : [], has_more: false };
+  },
+};
+const withAi = await pageMarkdown(errClient, 'pg2');
+ok(withAi.md.includes('[Isi blok ai_block tidak bisa dibaca dari Notion]') && withAi.md.endsWith('Sesudah') && withAi.unsupported >= 1,
+  'Blok yang ditolak API ditandai dan ekspor berlanjut', withAi.md);
+
 const empty = await pageMarkdown({ async call() { return { results: [], has_more: false }; } }, 'x');
 ok(empty.md === null, 'Halaman kosong menjadi null');
 ok(richText([rt('x', { bold: true, italic: true })]) === '***x***', 'Tebal dan miring sekaligus');

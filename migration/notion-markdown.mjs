@@ -26,6 +26,17 @@ function fileName(b) {
   return decodeURIComponent(url.split('?')[0].split('/').pop() || b.type);
 }
 
+// Beberapa blok (misalnya blok AI Notion) tidak bisa dibaca isinya lewat API; isinya dilewati
+async function safeChildren(client, blockId, stats) {
+  try {
+    return await children(client, blockId);
+  } catch (e) {
+    if (!/Notion 400/.test(e.message)) throw e;
+    stats.unsupported++;
+    return null;
+  }
+}
+
 async function children(client, blockId) {
   const out = [];
   let cursor;
@@ -53,7 +64,11 @@ async function render(client, blocks, indent, stats) {
     num = b.type === 'numbered_list_item' ? num + 1 : 0;
     if (indent === 0 && prevList && !LIST.has(b.type)) lines.push('');
     prevList = LIST.has(b.type);
-    const kids = async (extra = 1) => (b.has_children ? render(client, await children(client, b.id), indent + extra, stats) : []);
+    const kids = async (extra = 1) => {
+      if (!b.has_children) return [];
+      const list = await safeChildren(client, b.id, stats);
+      return list ? render(client, list, indent + extra, stats) : [`${'  '.repeat(indent + extra)}[Isi blok ${b.type} tidak bisa dibaca dari Notion]`];
+    };
 
     switch (b.type) {
       case 'paragraph':
@@ -94,7 +109,7 @@ async function render(client, blocks, indent, stats) {
         lines.push(`${pad}---`);
         break;
       case 'table': {
-        const rows = b.has_children ? await children(client, b.id) : [];
+        const rows = (b.has_children && (await safeChildren(client, b.id, stats))) || [];
         rows.forEach((r, i) => {
           const cells = (r.table_row?.cells || []).map((c) => richText(c).replace(/\|/g, '\\|').replace(/\n/g, ' '));
           lines.push(`${pad}| ${cells.join(' | ')} |`);
